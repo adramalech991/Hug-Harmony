@@ -148,7 +148,7 @@ const MessageInterface: React.FC = () => {
           credentials: "include",
         });
         if (res.ok) {
-          //
+          const data = await res.json();
           setIsProfessional(data.status === "APPROVED");
         }
       } catch (error) {
@@ -479,7 +479,7 @@ const MessageInterface: React.FC = () => {
                 const res = await createProposal({
           conversationId,
           userId: recipientId,
-          professionalId: professionalId,
+          professionalId: professionalId || undefined,
           startTime: start.toISOString(),
           endTime: end.toISOString(),
           venue,
@@ -525,14 +525,14 @@ const MessageInterface: React.FC = () => {
 
         if (
           action === "accepted" &&
-          data.proposal.initiator === "professional"
+          res.proposal?.initiator === "professional"
         ) {
           toast.success("Proposal accepted - appointment confirmed");
         } else if (action === "accepted") {
           toast.success("Appointment request accepted");
         } else {
           toast.success(
-            data.proposal.initiator === "professional"
+            res.proposal?.initiator === "professional"
               ? "Proposal rejected"
               : "Appointment request declined"
           );

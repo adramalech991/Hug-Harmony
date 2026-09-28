@@ -11,7 +11,9 @@ import {
   useCallback,
 } from "react";
 import { useSession } from "next-auth/react";
-import { usePathname } from "next/navigation"; // <-- Add this import
+import { usePathname } from "next/navigation";
+import useSWR from "swr";
+import { getUnreadNotificationCount } from "@/actions/notifications"; // <-- Add this import
 import { type ProOnboardingStatus } from "@/lib/constants/application-status";
 
 interface Profile {
@@ -45,6 +47,21 @@ export function UserProvider({ children }: { children: ReactNode }) {
     useState<ProOnboardingStatus | null>(null);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  // Poll notifications
+  const { data: notifData } = useSWR(
+    status === "authenticated" ? "unreadNotifications" : null,
+    async () => {
+      const res = await getUnreadNotificationCount();
+      return res.success ? res.count : 0;
+    },
+    { refreshInterval: 5000 }
+  );
+
+  useEffect(() => {
+    if (typeof notifData === "number") {
+      setUnreadNotifications(notifData);
+    }
+  }, [notifData]);
 
   const fetchUserData = useCallback(async () => {
     if (!session?.user?.id) return;
@@ -52,7 +69,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
     try {
       setIsLoading(true);
 
-      const [profileRes, professionalRes, notificationsRes] = await Promise.all(
+      const [profileRes, professionalRes] = await Promise.all(
         [
           fetch(`/api/users/${session.user.id}`, {
             cache: "no-store",
@@ -102,11 +119,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
         setApplicationStatus(null);
       }
 
-      // Handle notifications response
-      if (notificationsRes.ok) {
-        const { count } = await notificationsRes.json();
-        setUnreadNotifications(count);
-      }
+
     } catch (error) {
       console.error("Fetch Error:", error);
       setIsProfessional(false);

@@ -41,6 +41,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import { useWebSocket } from "@/hooks/useWebSocket";
+import { getNotifications, markNotificationsAsRead, markNotificationAsRead } from "@/actions/notifications";
 import { Notification } from "@/lib/websocket/types";
 
 const containerVariants = {
@@ -144,20 +145,16 @@ export default function NotificationsPage() {
       try {
         if (showRefreshToast) setRefreshing(true);
 
-        const params = new URLSearchParams();
-        if (typeFilter) params.set("type", typeFilter);
-        if (showUnreadOnly) params.set("unreadOnly", "true");
+        
 
-        const response = await fetch(`/api/notifications?${params.toString()}`);
+        const res = await getNotifications(typeFilter, showUnreadOnly);
 
-        if (!response.ok) {
-          throw new Error("Failed to fetch notifications");
+        if (!res.success) {
+          throw new Error(res.error || "Failed to fetch notifications");
         }
 
-        const data = await response.json();
-        const notifications = data.notifications || [];
-        // Attach the accurate unreadCount to the list object for stats to use
-        (notifications as any)._unreadCount = data.unreadCount;
+        const notifications = res.notifications || [];
+        (notifications as any)._unreadCount = res.unreadCount;
         setNotificationsList(notifications);
         setError(null);
 
@@ -202,15 +199,8 @@ export default function NotificationsPage() {
   // Mark single notification as read
   const markAsRead = async (id: string) => {
     try {
-      const response = await fetch(`/api/notifications/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ unread: false }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to mark as read");
-      }
+      const res = await markNotificationAsRead(id);
+      if (!res.success) throw new Error("Failed to mark as read");
 
       setNotificationsList((prev) => {
         const updated = prev.map((notif) =>
@@ -234,15 +224,8 @@ export default function NotificationsPage() {
   // Mark all notifications as read
   const markAllAsRead = async () => {
     try {
-      const response = await fetch("/api/notifications/mark-all-read", {
-        method: "POST",
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to mark all as read");
-      }
-
-      const data = await response.json();
+      const res = await markNotificationsAsRead();
+      if (!res.success) throw new Error("Failed to mark all as read");
 
       setNotificationsList((prev) => {
         const updated = prev.map((notif) => ({ ...notif, unreadBool: false, unread: "false" }));
@@ -250,7 +233,7 @@ export default function NotificationsPage() {
         return updated;
       });
 
-      toast.success(data.message || "All notifications marked as read");
+      toast.success("All notifications marked as read");
     } catch (err) {
       console.error("Mark all as read error:", err);
       toast.error("Failed to mark all as read");
