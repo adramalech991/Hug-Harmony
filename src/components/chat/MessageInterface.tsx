@@ -1,5 +1,8 @@
 // src/components/chat/MessageInterface.tsx
 "use client";
+import { upload } from "@vercel/blob/client";
+import { createProposal, updateProposalStatus } from "@/actions/messaging/proposals";
+import useSWR from "swr";
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useSession } from "next-auth/react";
@@ -145,7 +148,7 @@ const MessageInterface: React.FC = () => {
           credentials: "include",
         });
         if (res.ok) {
-          const data = await res.json();
+          //
           setIsProfessional(data.status === "APPROVED");
         }
       } catch (error) {
@@ -391,19 +394,11 @@ const MessageInterface: React.FC = () => {
           const formData = new FormData();
           formData.append("file", file);
 
-          const uploadRes = await fetch("/api/messages/upload", {
-            method: "POST",
-            body: formData,
-            credentials: "include",
+          const uploadRes = await upload(file.name, file, {
+            access: "public",
+            handleUploadUrl: "/api/upload",
           });
-
-          if (!uploadRes.ok) {
-            const error = await uploadRes.json();
-            throw new Error(error.error || "Failed to upload image");
-          }
-
-          const uploadData = await uploadRes.json();
-          imageUrl = uploadData.url;
+          imageUrl = uploadRes.url;
         }
       }
 
@@ -481,23 +476,17 @@ const MessageInterface: React.FC = () => {
           : conversation.userId1;
 
       try {
-        const res = await fetch("/api/proposals", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            conversationId,
-            userId: recipientId,
-            professionalId: professionalId,
-            startTime: start.toISOString(),
-            endTime: end.toISOString(),
-            venue,
-          }),
-          credentials: "include",
+                const res = await createProposal({
+          conversationId,
+          userId: recipientId,
+          professionalId: professionalId,
+          startTime: start.toISOString(),
+          endTime: end.toISOString(),
+          venue,
         });
 
-        if (!res.ok) {
-          const error = await res.json();
-          throw new Error(error.error || "Failed to send proposal");
+        if (!res.success) {
+          throw new Error(res.error || "Failed to send proposal");
         }
 
         setIsProposalDialogOpen(false);
@@ -523,19 +512,13 @@ const MessageInterface: React.FC = () => {
 
       setSending(true);
       try {
-        const res = await fetch(`/api/proposals/${proposalId}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status: action }),
-          credentials: "include",
-        });
+        const res = await updateProposalStatus(proposalId, action);
 
-        if (!res.ok) {
-          const error = await res.json();
-          throw new Error(error.error || `Failed to ${action} proposal`);
+        if (!res.success) {
+          throw new Error(res.error || 'Failed to update proposal');
         }
 
-        const data = await res.json();
+        //
 
         setProposalActionMessage(`Proposal ${action}`);
         setTimeout(() => setProposalActionMessage(null), 3000);

@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
+import useSWR from "swr";
 import { useSession } from "next-auth/react";
 import { useRouter, usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -549,26 +550,24 @@ const ConversationsList: React.FC<ConversationsListProps> = ({
     onNewMessage: handleNewMessage,
   });
 
-  // Fetch conversations
-  const fetchConversations = useCallback(async () => {
-    if (status !== "authenticated") return;
+  // Fetch conversations with SWR polling fallback
+  const fetcher = (url: string) => fetch(url, { credentials: "include" }).then(r => {
+    if (!r.ok) {
+      if (r.status === 401) router.push("/login");
+      throw new Error('Failed to fetch: ' + r.status);
+    }
+    return r.json();
+  });
 
-    try {
-      const res = await fetch("/api/conversations", {
-        cache: "no-store",
-        credentials: "include",
-      });
+  const { data: swrConversations, error: swrError, mutate: refetchConversations } = useSWR<EnrichedConversation[]>(
+    status === "authenticated" ? "/api/conversations" : null,
+    fetcher,
+    { refreshInterval: isConnected ? 0 : 3000 }
+  );
 
-      if (!res.ok) {
-        if (res.status === 401) {
-          router.push("/login");
-          return;
-        }
-        throw new Error(`Failed to fetch: ${res.status}`);
-      }
-
-      const data = await res.json();
-      const sorted = (Array.isArray(data) ? data : []).sort(
+  useEffect(() => {
+    if (swrConversations) {
+      const sorted = [...swrConversations].sort(
         (a: EnrichedConversation, b: EnrichedConversation) => {
           if (a.isPinned && !b.isPinned) return -1;
           if (!a.isPinned && b.isPinned) return 1;
@@ -581,25 +580,22 @@ const ConversationsList: React.FC<ConversationsListProps> = ({
           return bTime - aTime;
         }
       );
-
       setConversations(sorted);
+      setLoading(false);
       setError(null);
-    } catch (err) {
-      console.error("Fetch error:", err);
-      setError("Failed to load conversations");
-      toast.error("Failed to load conversations");
+    } else if (swrError) {
+      setError(swrError.message);
+      setLoading(false);
     }
-  }, [status, router]);
+  }, [swrConversations, swrError]);
+
+  // Fallback for old fetchConversations references
+  const fetchConversations = useCallback(async () => {
+    await refetchConversations();
+  }, [refetchConversations]);
 
   // Initial fetch
-  useEffect(() => {
-    const load = async () => {
-      setLoading(true);
-      await fetchConversations();
-      setLoading(false);
-    };
-    load();
-  }, [fetchConversations]);
+  // Replaced manual fetch with SWR
 
   // Refresh handler
   const handleRefresh = useCallback(async () => {
