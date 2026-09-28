@@ -7,19 +7,41 @@ import { getServerSession } from "next-auth";
 import { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
+import { searchSchema } from "@/lib/validations/search";
+import { checkRateLimit, getClientIp } from "@/lib/services/rate-limit";
 
 export async function GET(request: NextRequest) {
   try {
+    const ip = getClientIp(request.headers as any);
+    const rateLimit = await checkRateLimit(ip, "search");
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        { error: "Too many search requests. Please try again later." },
+        { status: 429 }
+      );
+    }
+
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);
-    const query = searchParams.get("q") || "";
-    const type = searchParams.get("type") || "all"; // all, users, professionals, posts, messages, appointments, merchandise, reviews
-    const page = parseInt(searchParams.get("page") || "1", 10);
-    const limit = parseInt(searchParams.get("limit") || "20", 10);
+    const parsed = searchSchema.safeParse({
+      q: searchParams.get("q") || undefined,
+      type: searchParams.get("type") || undefined,
+      page: searchParams.get("page") || undefined,
+      limit: searchParams.get("limit") || undefined,
+    });
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.errors[0].message },
+        { status: 400 }
+      );
+    }
+
+    const { q: query, type, page, limit } = parsed.data;
     const skip = (page - 1) * limit;
 
     if (!query || query.length < 2) {

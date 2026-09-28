@@ -18,6 +18,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { updateTrainingVideoProgress } from "@/actions/training/videos";
 
 interface VideoPlayerModalProps {
   video: {

@@ -2,6 +2,7 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { getApplicationDetails, updateApplicationStatus } from "@/actions/admin/professional-applications";
 import { motion } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -46,6 +47,7 @@ import {
 interface Application {
   id: string;
   name: string;
+  email: string;
   avatarUrl?: string | null;
   biography: string;
   rate: number;
@@ -53,10 +55,12 @@ interface Application {
   videoRate: number | null;
   venue: VenueType;
   status: ProOnboardingStatus;
+  alreadyExperienced: boolean;
   createdAt: string;
   submittedAt?: string | null;
   videoWatchedAt?: string | null;
   quizPassedAt?: string | null;
+  userCreatedAt: string;
   video?: {
     watchedSec: number;
     durationSec: number;
@@ -88,29 +92,15 @@ export default function ApplicationDetailPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/professionals/application?id=${id}`, {
-        credentials: "include",
-      });
-      if (!res.ok) {
-        if (res.status === 401) {
-          router.push("/login");
-          return;
-        }
-        if (res.status === 404) {
-          setError("Application not found");
-          return;
-        }
-        const err = await res.json();
-        throw new Error(err.error ?? "Failed to fetch application");
-      }
-      const data: Application = await res.json();
-      setApp(data);
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Unknown error");
+      const res = await getApplicationDetails(id);
+      if (!res.success) throw new Error(res.error);
+      setApp(res.application as Application);
+    } catch (e: any) {
+      setError(e.message || "Failed to load application");
     } finally {
       setLoading(false);
     }
-  }, [id, router]);
+  }, [id]);
 
   useEffect(() => {
     if (id) fetchApplication();
@@ -120,19 +110,13 @@ export default function ApplicationDetailPage() {
     if (!app) return;
     setActionLoading(true);
     try {
-      const res = await fetch("/api/professionals/application", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          id: app.id,
-          status,
-          rejectionReason: status === "REJECTED" ? rejectionReason : undefined,
-        }),
-        credentials: "include",
+      const res = await updateApplicationStatus({
+        id: app.id,
+        status,
+        rejectionReason: status === "REJECTED" ? rejectionReason : undefined,
       });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error ?? "Failed to update status");
+      if (!res.success) {
+        throw new Error(res.error || "Failed to update status");
       }
       toast.success(
         status === "APPROVED"
@@ -143,8 +127,8 @@ export default function ApplicationDetailPage() {
       setRejectDialogOpen(false);
       setRejectionReason("");
       await fetchApplication();
-    } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : "Action failed");
+    } catch (e: any) {
+      toast.error(e.message || "Action failed");
     } finally {
       setActionLoading(false);
     }

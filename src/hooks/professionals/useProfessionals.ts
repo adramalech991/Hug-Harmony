@@ -16,17 +16,46 @@ interface UseProfessionalsResult {
 
 export function useProfessionals(
   filters: ProfessionalFilters,
-  options?: { includeLocations?: boolean }
+  options?: { 
+    includeLocations?: boolean;
+    initialData?: {
+      professionals: Professional[];
+      total: number;
+      locations: string[];
+    }
+  }
 ): UseProfessionalsResult {
-  const [professionals, setProfessionals] = useState<Professional[]>([]);
-  const [locations, setLocations] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [professionals, setProfessionals] = useState<Professional[]>(options?.initialData?.professionals || []);
+  const [locations, setLocations] = useState<string[]>(options?.initialData?.locations || []);
+  const [loading, setLoading] = useState(!options?.initialData);
   const [error, setError] = useState<string | null>(null);
-  const [total, setTotal] = useState(0);
-  const [hasMore, setHasMore] = useState(false);
+  const [total, setTotal] = useState(options?.initialData?.total || 0);
+  const [hasMore, setHasMore] = useState((options?.initialData?.professionals?.length || 0) < (options?.initialData?.total || 0));
+  
+  // To avoid refetching on mount if initialData is provided
+  const [isInitialized, setIsInitialized] = useState(!!options?.initialData);
 
   const router = useRouter();
   const abortControllerRef = useRef<AbortController | null>(null);
+
+    // Sync with initialData changes (e.g. from server component URL updates)
+  useEffect(() => {
+    if (options?.initialData) {
+      if (!filters.page || filters.page === 1) {
+        setProfessionals(options.initialData.professionals);
+      } else {
+        setProfessionals((prev) => {
+          // Avoid duplicates by checking IDs
+          const existingIds = new Set(prev.map((p) => p._id));
+          const newPros = options.initialData!.professionals.filter((p) => !existingIds.has(p._id));
+          return [...prev, ...newPros];
+        });
+      }
+      setTotal(options.initialData.total);
+      setLocations(options.initialData.locations || []);
+      setHasMore((filters.page || 1) * (filters.limit || 50) < options.initialData.total);
+    }
+  }, [options?.initialData, filters.page, filters.limit]);
 
   const fetchProfessionals = useCallback(async () => {
     // Cancel any in-flight request
@@ -96,7 +125,7 @@ export function useProfessionals(
         })
       );
 
-      setProfessionals(formatted);
+      setProfessionals((prev) => (filters.page && filters.page > 1) ? [...prev, ...formatted] : formatted);
       setTotal(data.total || formatted.length);
       setHasMore(data.hasMore || false);
 
@@ -118,14 +147,15 @@ export function useProfessionals(
   }, [filters, options?.includeLocations, router]);
 
   useEffect(() => {
-    fetchProfessionals();
-
+    if (!options?.initialData) {
+      fetchProfessionals();
+    }
     return () => {
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
       }
     };
-  }, [fetchProfessionals]);
+  }, [fetchProfessionals, options?.initialData]);
 
   return {
     professionals,

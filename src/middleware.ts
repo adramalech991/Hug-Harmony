@@ -1,19 +1,7 @@
-// src/middleware.ts
-
-import { withAuth } from "next-auth/middleware";
 import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { getToken } from "next-auth/jwt";
 
-// Routes that require email verification
-/*
-const VERIFICATION_REQUIRED_ROUTES = [
-  "/dashboard/messages",
-  "/dashboard/appointments",
-  "/dashboard/booking",
-  "/professional-application",
-];
-*/
-
-// Routes that are always public (no auth required)
 const PUBLIC_ROUTES = [
   "/login",
   "/register",
@@ -28,111 +16,61 @@ const PUBLIC_ROUTES = [
   "/privacy",
 ];
 
-// API routes that should be public
 const PUBLIC_API_ROUTES = [
   "/api/users/check-username",
   "/api/auth/register",
   "/api/auth/verify-email",
   "/api/auth/resend-verification",
   "/api/auth/reset-password",
-  "/api/users/update-online-status", // Lambda calls this with API key
+  "/api/users/update-online-status",
+  "/api/cron/",
+  "/api/video/signal",
 ];
 
-export default withAuth(
-  function middleware(req) {
-    const { token } = req.nextauth;
-    const { pathname } = req.nextUrl;
+export async function middleware(req: NextRequest) {
+  const { pathname } = req.nextUrl;
+  const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
 
-    // Skip middleware logic for public API routes (already allowed in authorized callback)
-    if (PUBLIC_API_ROUTES.some((route) => pathname.startsWith(route))) {
-      return NextResponse.next();
-    }
+  // 1. Check if route is public
+  const isPublicApi = PUBLIC_API_ROUTES.some((r) => pathname.startsWith(r));
+  const isPublicPage = PUBLIC_ROUTES.some((r) => pathname === r || pathname.startsWith(`${r}/`));
 
-    // Protect admin routes (except /admin login page)
-    if (pathname.startsWith("/admin")) {
-      if (pathname === "/admin") {
-        return NextResponse.next();
-      }
-      if (!token || (!token.isAdmin && !token.isModerator)) {
-        console.log("Unauthorized access to admin route:", { pathname });
-        return NextResponse.redirect(new URL("/admin", req.url));
-      }
-      return NextResponse.next();
-    }
-
-    // Redirect authenticated users away from auth pages
-    if (token) {
-      if (
-        pathname === "/login" ||
-        pathname === "/register" ||
-        pathname === "/"
-      ) {
-        const dest = (token.isAdmin || token.isModerator) ? "/admin/dashboard" : "/dashboard";
-        return NextResponse.redirect(new URL(dest, req.url));
-      }
-
-      // Check email verification for protected routes
-      /*
-      if (!token.emailVerified) {
-        const requiresVerification = VERIFICATION_REQUIRED_ROUTES.some(
-          (route) => pathname.startsWith(route)
-        );
-
-        if (requiresVerification) {
-          const url = new URL("/dashboard", req.url);
-          url.searchParams.set("verify", "required");
-          return NextResponse.redirect(url);
-        }
-      }
-      */
-    }
-
+  // Allow next-auth core API routes natively
+  if (pathname.startsWith("/api/auth/")) {
     return NextResponse.next();
-  },
-  {
-    callbacks: {
-      authorized({ token, req }) {
-        const { pathname } = req.nextUrl;
-
-        // Allow public API routes without authentication
-        if (PUBLIC_API_ROUTES.some((route) => pathname.startsWith(route))) {
-          return true;
-        }
-
-        // Allow public page routes
-        const isPublicRoute = PUBLIC_ROUTES.some(
-          (route) => pathname === route || pathname.startsWith(`${route}/`)
-        );
-
-        if (isPublicRoute) {
-          return true;
-        }
-
-        // Admin routes require admin token
-        if (pathname.startsWith("/admin")) {
-          if (pathname === "/admin") return true;
-          return !!token && (token.isAdmin === true || token.isModerator === true);
-        }
-
-        // All other routes require authentication
-        return !!token;
-      },
-    },
-    pages: {
-      signIn: "/login",
-    },
   }
-);
+
+  // 2. Redirect authenticated users away from auth pages
+  if (token && (pathname === "/login" || pathname === "/register" || pathname === "/")) {
+    const dest = token.isAdmin || token.isModerator ? "/admin/dashboard" : "/dashboard";
+    return NextResponse.redirect(new URL(dest, req.url));
+  }
+
+  // 3. Admin routes protection
+  if (pathname.startsWith("/admin") && pathname !== "/admin") {
+    if (!token) {
+      return NextResponse.redirect(new URL("/admin", req.url));
+    }
+    if (!token.isAdmin && !token.isModerator) {
+      return NextResponse.redirect(new URL("/admin", req.url));
+    }
+  }
+
+  // 4. Require authentication for everything else
+  if (!isPublicApi && !isPublicPage && !token) {
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json({ success: false, error: "Authentication required" }, { status: 401 });
+    }
+    const signInUrl = new URL("/login", req.url);
+    signInUrl.searchParams.set("callbackUrl", req.url);
+    return NextResponse.redirect(signInUrl);
+  }
+
+  return NextResponse.next();
+}
 
 export const config = {
   matcher: [
-    /*
-     * Match all request paths except:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico, manifest.json, etc. (public files)
-     * - api/auth (NextAuth.js routes - handled by NextAuth)
-     */
-    "/((?!_next/static|_next/image|favicon.ico|manifest.json|hh-icon.png|service-worker.js|api/auth).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.json|hh-icon.png|service-worker.js).*)",
   ],
 };

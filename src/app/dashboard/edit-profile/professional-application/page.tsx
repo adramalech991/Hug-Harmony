@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/select";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Switch } from "@/components/ui/switch";
+import { submitApplication } from "@/actions/onboarding/apply";
 
 type VenueType = "host" | "visit" | "both";
 

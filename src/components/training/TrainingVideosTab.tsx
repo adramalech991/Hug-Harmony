@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import VideoPlayerModal from "@/components/trainingvideos/VideoPlayerModal";
+import { getTrainingVideos } from "@/actions/training/videos";
 
 interface TrainingVideo {
     id: string;
@@ -116,15 +117,10 @@ export default function TrainingVideosTab() {
         }
 
         try {
-            const res = await fetch("/api/trainingvideos", {
-                cache: "no-store",
-                credentials: "include",
-            });
+            const res = await getTrainingVideos();
+            if (!res.success) throw new Error(res.error || "Failed to fetch videos");
 
-            if (!res.ok) throw new Error("Failed to fetch videos");
-
-            const data = await res.json();
-            setVideos(Array.isArray(data) ? data : []);
+            setVideos(Array.isArray(res.videos) ? res.videos : []);
 
             if (showRefreshToast) {
                 toast.success("Videos refreshed");

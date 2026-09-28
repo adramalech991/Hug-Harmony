@@ -26,6 +26,7 @@ import {
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
+import { getAdminTrainingVideos, deleteTrainingVideo } from "@/actions/admin/training-videos";
 import { format } from "date-fns";
 import {
   DropdownMenu,

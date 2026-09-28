@@ -32,6 +32,7 @@ import { Input } from "@/components/ui/input";
 import { format, parseISO } from "date-fns";
 import { useConfirmAppointment } from "@/hooks/payments";
 import { useSession } from "next-auth/react";
+import * as ics from "ics";
 
 interface Appointment {
   _id: string;
@@ -98,6 +99,35 @@ const AppointmentCard: React.FC<AppointmentCardProps> = ({
 
   // New confirmation state
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+
+  // ICS Export
+  const handleExportICS = () => {
+    const start = new Date(startTime);
+    const end = new Date(endTime);
+    const event = {
+      start: [start.getFullYear(), start.getMonth() + 1, start.getDate(), start.getHours(), start.getMinutes()],
+      end: [end.getFullYear(), end.getMonth() + 1, end.getDate(), end.getHours(), end.getMinutes()],
+      title: 'Appointment with ' + (isOwnerProfessional ? clientName : professionalName),
+      description: 'Hug Harmony Appointment',
+      status: 'CONFIRMED',
+      busyStatus: 'BUSY'
+    };
+
+    ics.createEvent(event as any, (error, value) => {
+      if (error) {
+        toast.error("Failed to generate calendar event");
+        return;
+      }
+      const blob = new Blob([value], { type: "text/calendar;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute('download', 'appointment-' + _id + '.ics');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    });
+  };
   const [confirmRating, setConfirmRating] = useState(0);
   const [hoveredRating, setHoveredRating] = useState(0);
   const [confirmFeedback, setConfirmFeedback] = useState("");

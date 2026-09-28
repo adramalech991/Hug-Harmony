@@ -5,6 +5,7 @@
 import { toast } from "sonner";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { registerAction } from "@/actions/auth/register";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -167,10 +168,7 @@ export default function RegisterPage() {
         return;
       }
 
-      const res = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const payload = {
           username: values.username.trim(),
           firstName: values.firstName?.trim() || "",
           lastName: values.lastName?.trim() || "",
@@ -183,30 +181,26 @@ export default function RegisterPage() {
           heardFromOther: values.heardFromOther?.trim(),
           sex: values.sex,
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        }),
-      });
+        };
 
-      const data = await res.json();
+        const result = await registerAction(payload);
 
-      if (!res.ok) {
-        if (res.status === 409 && Array.isArray(data?.suggestions)) {
-          setUsernameSuggestions(data.suggestions);
-          form.setError("username", {
-            type: "manual",
-            message: data.error || "Username unavailable",
-          });
+        if (!result.success) {
+          if (Array.isArray(result.suggestions) && result.suggestions.length > 0) {
+            setUsernameSuggestions(result.suggestions);
+            form.setError("username", {
+              type: "manual",
+              message: result.error || "Username unavailable",
+            });
+          }
+          throw new Error(result.error || "Registration failed");
         }
-        throw new Error(data.error || "Registration failed");
-      }
 
-      toast.success(
-        "Account created! Please check your email to verify your account."
-      );
+        toast.success(result.message || "Account created! Please check your email to verify your account.");
 
-      // Redirect to a verification pending page instead of auto-login
-      router.push(
-        `/verification-pending?email=${encodeURIComponent(values.email)}`
-      );
+        router.push(
+          `/verification-pending?email=${encodeURIComponent(values.email)}`
+        );
     } catch (error: unknown) {
       const msg =
         error instanceof Error ? error.message : "Registration failed";

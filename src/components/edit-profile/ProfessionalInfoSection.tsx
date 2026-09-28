@@ -31,7 +31,8 @@ import {
   Video,
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import { validateProfessionalProfileForm } from "@/lib/validate-edit-profile";
+import { professionalProfileSchema } from "@/lib/validations/profile";
+import { updateProfessionalProfile } from "@/actions/profile/update";
 import { Profile } from "@/types/edit-profile";
 import { PaymentMethodStatus } from "./PaymentMethodStatus";
 import { PaymentAcceptanceMethodsSection } from "./PaymentAcceptanceMethodsSection";
@@ -282,9 +283,27 @@ export function ProfessionalInfoSection({
     setFormErrors({});
 
     const form = new FormData(e.currentTarget);
-    const errors = validateProfessionalProfileForm(form);
+    if (!profile) {
+      toast.error("Profile data is missing");
+      setUpdating(false);
+      return;
+    }
 
-    if (!profile || Object.keys(errors).length) {
+    const payload = {
+      biography: form.get("biography")?.toString().trim() ?? "",
+      rate: parseFloat(form.get("rate")?.toString() ?? "0") || 0,
+      offersVideo: profile.offersVideo,
+      videoRate: profile.offersVideo ? profile.videoRate : undefined,
+      venue: form.get("venue") as "host" | "visit" | "both" | undefined,
+    };
+
+    const parsed = professionalProfileSchema.safeParse(payload);
+
+    if (!parsed.success) {
+      const errors: Record<string, string> = {};
+      for (const [key, val] of Object.entries(parsed.error.flatten().fieldErrors)) {
+        if (val && val.length > 0) errors[key] = val[0];
+      }
       setFormErrors(errors);
       toast.error("Please fix the errors");
       setUpdating(false);
@@ -292,37 +311,21 @@ export function ProfessionalInfoSection({
     }
 
     try {
-      const payload = {
-        biography: form.get("biography")?.toString().trim() ?? null,
-        rate: parseFloat(form.get("rate")?.toString() ?? "0") || null,
-        offersVideo: profile.offersVideo,
-        videoRate: profile.offersVideo ? profile.videoRate : null,
-        venue: form.get("venue") as "host" | "visit" | "both" | null,
-      };
+      const res = await updateProfessionalProfile(payload, professionalId);
 
-      const res = await fetch(`/api/professionals/${professionalId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-        credentials: "include",
-      });
-
-      if (!res.ok) {
-        const text = await res.text();
-        throw new Error(text || "Update failed");
+      if (!res.success) {
+        throw new Error(res.error || "Update failed");
       }
-
-      const updated = await res.json();
 
       setProfile((prev) =>
         prev
           ? {
             ...prev,
-            biography: updated.biography ?? prev.biography,
-            rate: updated.rate ?? prev.rate,
-            offersVideo: updated.offersVideo ?? prev.offersVideo,
-            videoRate: updated.videoRate ?? prev.videoRate,
-            venue: updated.venue ?? prev.venue,
+            biography: payload.biography ?? prev.biography,
+            rate: payload.rate ?? prev.rate,
+            offersVideo: payload.offersVideo ?? prev.offersVideo,
+            videoRate: payload.videoRate ?? prev.videoRate,
+            venue: payload.venue ?? prev.venue,
           }
           : prev
       );

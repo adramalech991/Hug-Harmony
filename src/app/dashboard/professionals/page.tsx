@@ -1,21 +1,54 @@
-// app/dashboard/professionals/page.tsx
-"use client";
+import { auth } from "@/lib/session";
+import { getProfessionals, getUniqueLocations } from "@/lib/services/professionals";
+import ProfessionalPageContent from "@/components/professionals/ProfessionalPageContent";
 
-import dynamic from "next/dynamic";
+export default async function ProfessionalsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const session = await auth();
+  const rawParams = await searchParams;
 
-// Dynamically import the ProfessionalPageContent component with SSR disabled
-const ProfessionalPageContent = dynamic(
-  () => import("@/components/professionals/ProfessionalPageContent"),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="p-4 flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin h-8 w-8 border-4 border-[#F3CFC6] border-t-transparent rounded-full" />
-      </div>
-    ),
-  }
-);
+  // Build filters from searchParams
+  const filters: any = {};
+  
+  if (rawParams.search) filters.search = rawParams.search as string;
+  if (rawParams.location) filters.location = rawParams.location as string;
+  if (rawParams.minRating) filters.minRating = Number(rawParams.minRating);
+  if (rawParams.sortBy) filters.sortBy = rawParams.sortBy as string;
+  
+  // Radius/Location filtering
+  if (rawParams.currentLat) filters.currentLat = Number(rawParams.currentLat);
+  if (rawParams.currentLng) filters.currentLng = Number(rawParams.currentLng);
+  if (rawParams.radius) filters.radius = Number(rawParams.radius);
+  if (rawParams.unit) filters.unit = rawParams.unit as "km" | "miles";
+  
+  // Advanced filters
+  if (rawParams.minAge) filters.minAge = Number(rawParams.minAge);
+  if (rawParams.maxAge) filters.maxAge = Number(rawParams.maxAge);
+  if (rawParams.onlineStatus) filters.onlineStatus = rawParams.onlineStatus === "true";
+  if (rawParams.venue) filters.venue = rawParams.venue as any;
+  if (rawParams.sex) filters.sex = rawParams.sex as string;
+  
+  // Pagination
+  if (rawParams.page) filters.page = Number(rawParams.page);
+  
+  // Fetch initial data
+  const data = await getProfessionals({
+    filters,
+    excludeUserId: session?.user?.id,
+    includeAvailability: false,
+  });
+  
+  const locations = await getUniqueLocations();
 
-export default function ProfessionalsPage() {
-  return <ProfessionalPageContent />;
+  return (
+    <ProfessionalPageContent 
+      initialProfessionals={data.professionals}
+      initialTotal={data.total}
+      initialLocations={locations}
+      initialFilters={filters}
+    />
+  );
 }

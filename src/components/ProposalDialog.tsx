@@ -19,24 +19,32 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Calendar as BigCalendar,
-  momentLocalizer,
+  dateFnsLocalizer,
   SlotInfo,
 } from "react-big-calendar";
-import moment from "moment";
 import "react-big-calendar/lib/css/react-big-calendar.css";
 import {
   startOfWeek,
   endOfWeek,
   format,
+  parse,
   addHours,
   isBefore,
   getDay,
   getHours,
   differenceInMinutes,
+  startOfDay,
 } from "date-fns";
+import { enUS } from "date-fns/locale/en-US";
 import { toast } from "sonner";
 
-const localizer = momentLocalizer(moment);
+const localizer = dateFnsLocalizer({
+  format,
+  parse,
+  startOfWeek: () => startOfWeek(new Date(), { weekStartsOn: 0 }),
+  getDay,
+  locales: { "en-US": enUS },
+});
 
 interface ProposalDialogProps {
   isOpen: boolean;
@@ -151,10 +159,7 @@ const ProposalDialog: React.FC<ProposalDialogProps> = ({
       return;
     }
 
-    const isClick = moment(slotInfo.start).isSame(
-      moment(slotInfo.end),
-      "minute"
-    );
+    const isClick = differenceInMinutes(slotInfo.end, slotInfo.start) === 0;
     const bookingEnd = isClick ? addHours(slotInfo.start, 1) : slotInfo.end;
 
     const finalOverlapCheck = bookedEvents.some(
@@ -218,8 +223,8 @@ const ProposalDialog: React.FC<ProposalDialogProps> = ({
   }, []);
 
   const { min, max } = {
-    min: moment().startOf("day").add(8, "hours").toDate(),
-    max: moment().startOf("day").add(20, "hours").toDate(),
+    min: addHours(startOfDay(new Date()), 8),
+    max: addHours(startOfDay(new Date()), 20),
   };
 
   const onSend = () => {

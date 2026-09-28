@@ -22,6 +22,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { createTrainingVideo } from "@/actions/admin/training-videos";
+import { upload } from '@vercel/blob/client';
 import { useState, useRef, useCallback } from "react";
 import { Progress } from "@/components/ui/progress";
 import {

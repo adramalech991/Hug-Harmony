@@ -28,6 +28,7 @@ import {
     useElements
 } from "@stripe/react-stripe-js";
 import { getStripe } from "@/lib/stripe-client";
+import { createBadgePaymentIntent } from "@/actions/onboarding/badge";
 import { toast } from "sonner";
 import { AlertCircle, Lock } from "lucide-react";
 import { Label } from "@/components/ui/label";
@@ -199,17 +200,15 @@ function BadgePurchaseForm({
 
         try {
             // Step 1: Create PaymentIntent on server
-            const res = await fetch("/api/professionals/verify/buy", { method: "POST" });
-            const data = await res.json();
-
-            if (!res.ok) throw new Error(data.error || "Failed to initiate purchase");
+            const res = await createBadgePaymentIntent();
+            if (!res.success || !res.clientSecret) throw new Error(res.error || "Failed to initiate purchase");
 
             // Step 2: Confirm Payment on client
             const cardElement = elements.getElement(CardElement);
             if (!cardElement) throw new Error("Card element not found");
 
             const { error: stripeError, paymentIntent } = await stripe.confirmCardPayment(
-                data.clientSecret,
+                res.clientSecret,
                 {
                     payment_method: {
                         card: cardElement,

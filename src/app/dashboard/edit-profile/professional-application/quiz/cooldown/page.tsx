@@ -10,6 +10,7 @@ import { Clock, ArrowLeft, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { getQuizCooldown } from "@/actions/onboarding/quiz";
 
 export default function CooldownPage() {
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
@@ -20,23 +21,27 @@ export default function CooldownPage() {
 
   const checkCooldown = useCallback(async () => {
     try {
-      const res = await fetch("/api/professionals/onboarding/quiz/cooldown", {
-        credentials: "include",
-      });
-
-      if (!res.ok) {
-        throw new Error("Failed to check cooldown");
+      const res = await getQuizCooldown();
+      if (!res.success) {
+        throw new Error(res.error || "Failed to check cooldown");
       }
 
-      const data = await res.json();
+      if (res.nextEligibleAt) {
+        const eligibleDate = new Date(res.nextEligibleAt);
+        const now = new Date();
+        const diff = Math.floor((eligibleDate.getTime() - now.getTime()) / 1000);
 
-      if (data.eligible) {
-        router.push("/dashboard/edit-profile/professional-application/quiz");
+        if (diff > 0) {
+          setSecondsLeft(diff);
+        } else {
+          router.push("/dashboard/edit-profile/professional-application/quiz");
+        }
       } else {
-        setSecondsLeft(data.secondsLeft);
+        router.push("/dashboard/edit-profile/professional-application/quiz");
       }
     } catch (error) {
-      console.error("Cooldown check error:", error);
+      console.error(error);
+      router.push("/dashboard/edit-profile/professional-application");
     } finally {
       setIsLoading(false);
     }

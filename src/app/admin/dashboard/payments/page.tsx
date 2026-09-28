@@ -1186,7 +1186,7 @@ export default function AdminPaymentsPage() {
                     />
                     <YAxis yAxisId="right" orientation="right" fontSize={12} />
                     <Tooltip
-                      formatter={(value: number | undefined, name?: string) => {
+                      formatter={(value, name) => {
                         if (value === undefined) return ["N/A", name ?? ""];
 
                         const label =
@@ -1197,7 +1197,7 @@ export default function AdminPaymentsPage() {
                               : "Sessions";
 
                         const formattedValue =
-                          name === "sessions" ? value : formatCurrency(value);
+                          name === "sessions" ? value : formatCurrency(typeof value === "number" ? value : 0);
 
                         return [formattedValue, label];
                       }}
@@ -1250,8 +1250,8 @@ export default function AdminPaymentsPage() {
                       tickFormatter={(value) => `$${value / 1000}k`}
                     />
                     <Tooltip
-                      formatter={(value: number | undefined) =>
-                        value === undefined ? "N/A" : formatCurrency(value)
+                      formatter={(value) =>
+                        value === undefined ? "N/A" : formatCurrency(typeof value === "number" ? value : 0)
                       }
                     />
                     <Legend />
@@ -1346,15 +1346,15 @@ export default function AdminPaymentsPage() {
                       width={100}
                     />
                     <Tooltip
-                      formatter={(value: number | undefined, name?: string) => {
+                      formatter={(value, name) => {
                         if (value === undefined) return ["N/A", name ?? ""];
 
                         const label = name ?? "";
 
                         return [
-                          label.includes("Rate")
+                          String(label).includes("Rate")
                             ? `${value}%`
-                            : formatCurrency(value),
+                            : formatCurrency(typeof value === "number" ? value : 0),
                           label,
                         ];
                       }}
@@ -1472,11 +1472,11 @@ export default function AdminPaymentsPage() {
                     width={120}
                   />
                   <Tooltip
-                    formatter={(value: number | undefined, name?: string) => {
+                    formatter={(value, name) => {
                       if (value === undefined) return ["N/A", name ?? ""];
 
                       return [
-                        formatCurrency(value),
+                        formatCurrency(typeof value === "number" ? value : 0),
                         name === "totalEarnings" ? "Gross" : "Fees",
                       ];
                     }}

@@ -13,7 +13,8 @@ import { PersonalInfoSection } from "@/components/edit-profile/PersonalInfoSecti
 import { ProfessionalInfoSection } from "@/components/edit-profile/ProfessionalInfoSection";
 import { PhotoGallerySection } from "@/components/edit-profile/PhotoGallerySection";
 import { useProfile } from "@/hooks/edit-profile/useProfile";
-import { validateUserProfileForm } from "@/lib/validate-edit-profile";
+import { userProfileSchema } from "@/lib/validations/profile";
+import { updateUserProfile } from "@/actions/profile/update";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -44,10 +45,31 @@ export default function ProfilePage({ params }: { params: { id: string } }) {
     setFormErrors({});
 
     const form = new FormData(e.currentTarget as HTMLFormElement);
-    const errors = await validateUserProfileForm(form, selectedFile);
+    const payloadData = {
+      firstName: form.get("firstName")?.toString().trim() || "",
+      lastName: form.get("lastName")?.toString().trim() || "",
+      phoneNumber: form.get("phoneNumber")?.toString().trim() || "",
+      location: form.get("location")?.toString().trim() || undefined,
+      location2: form.get("location2")?.toString().trim() || undefined,
+      biography: form.get("biography")?.toString() || undefined,
+      relationshipStatus: form.get("relationshipStatus")?.toString() || undefined,
+      orientation: form.get("orientation")?.toString() || undefined,
+      height: form.get("height")?.toString() || undefined,
+      ethnicity: form.get("ethnicity")?.toString() || undefined,
+      zodiacSign: form.get("zodiacSign")?.toString() || undefined,
+      favoriteColor: form.get("favoriteColor")?.toString() || undefined,
+      favoriteMedia: form.get("favoriteMedia")?.toString() || undefined,
+      petOwnership: form.get("petOwnership")?.toString() || undefined,
+    };
 
-    if (Object.keys(errors).length > 0) {
-      setFormErrors(errors);
+    const parsed = userProfileSchema.safeParse(payloadData);
+
+    if (!parsed.success) {
+      const fieldErrors: Record<string, string> = {};
+      for (const [key, val] of Object.entries(parsed.error.flatten().fieldErrors)) {
+        if (val && val.length > 0) fieldErrors[key] = val[0];
+      }
+      setFormErrors(fieldErrors);
       toast.error("Please fix the errors");
       setUpdating(false);
       return;
@@ -90,30 +112,22 @@ export default function ProfilePage({ params }: { params: { id: string } }) {
         ...(imageUrl && { profileImage: imageUrl }),
       };
 
-      const res = await fetch(`/api/users/${profile?.id}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
-        credentials: "include",
-      });
+      if (!profile?.id) throw new Error("Profile ID missing");
+      
+      const res = await updateUserProfile(payload, profile.id);
 
-      if (!res.ok) {
-        const text = await res.text();
-        throw new Error(text || "Update failed");
+      if (!res.success) {
+        throw new Error(res.error || "Update failed");
       }
 
-      const updatedUser = await res.json();
-
       // Update local state + session
-      setProfile((prev) => (prev ? { ...prev, ...updatedUser } : prev));
+      setProfile((prev) => (prev ? { ...prev, ...payload } : prev));
       await update({
         // this comes from useSession()
         user: {
           ...session?.user,
-          name: updatedUser.name,
-          image: updatedUser.profileImage,
+          name: payload.name,
+          image: imageUrl,
         },
       });
 

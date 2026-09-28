@@ -43,11 +43,12 @@ import {
 } from "@/components/ui/dialog";
 import {
   Calendar as BigCalendar,
-  momentLocalizer,
+  dateFnsLocalizer,
   Event,
   View,
 } from "react-big-calendar";
-import moment from "moment";
+import { format, parse, startOfWeek, getDay } from "date-fns";
+import { enUS } from "date-fns/locale/en-US";
 import "react-big-calendar/lib/css/react-big-calendar.css";
 import SyncAllCalendarButton from "@/components/SyncAllCalendarButton";
 
@@ -109,7 +110,13 @@ const itemVariants = {
   visible: { opacity: 1, y: 0 },
 };
 
-const localizer = momentLocalizer(moment);
+const localizer = dateFnsLocalizer({
+  format,
+  parse,
+  startOfWeek: () => startOfWeek(new Date(), { weekStartsOn: 0 }),
+  getDay,
+  locales: { "en-US": enUS },
+});
 
 // Status color mapping
 const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
@@ -714,8 +721,9 @@ export default function AppointmentsPage() {
                       <ChevronLeft className="h-4 w-4" />
                     </Button>
                     <span className="px-3 text-sm font-medium">
-                      {moment(calendarDate).format(
-                        calendarView === "month" ? "MMMM YYYY" : "MMM D, YYYY"
+                      {format(
+                        calendarDate,
+                        calendarView === "month" ? "MMMM yyyy" : "MMM d, yyyy"
                       )}
                     </span>
                     <Button
@@ -862,8 +870,9 @@ export default function AppointmentsPage() {
                                 <div>
                                   <p className="font-semibold">{displayName}</p>
                                   <p className="text-sm text-gray-500">
-                                    {moment(appt.startTime).format(
-                                      "MMM D, YYYY • h:mm A"
+                                    {format(
+                                      new Date(appt.startTime),
+                                      "MMM d, yyyy • h:mm a"
                                     )}
                                   </p>
                                 </div>

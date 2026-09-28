@@ -13,6 +13,7 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import QuizComponent from "@/components/training/QuizComponent";
+import { getQuizQuestions, submitQuizAnswers } from "@/actions/onboarding/quiz";
 
 interface Question {
   id: string;
@@ -260,9 +261,9 @@ export default function QuizPage() {
         </AlertDescription>
       </Alert>
 
-      <QuizComponent
+            <QuizComponent
         questions={questions}
-        submitUrl="/api/professionals/onboarding/quiz/submit"
+        onSubmitAction={submitQuizAnswers}
         onComplete={handleComplete}
       />
     </motion.div>

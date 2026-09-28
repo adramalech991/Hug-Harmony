@@ -69,23 +69,63 @@ export default function ViewAllReviewsDialog({
   reviews,
   renderStars,
 }: ViewAllReviewsDialogProps) {
+  const [page, setPage] = React.useState(1);
+  const itemsPerPage = 5;
+  const totalPages = Math.ceil(reviews.length / itemsPerPage);
+  
+  const currentReviews = React.useMemo(() => {
+    const startIndex = (page - 1) * itemsPerPage;
+    return reviews.slice(startIndex, startIndex + itemsPerPage);
+  }, [reviews, page]);
+
+  React.useEffect(() => {
+    if (open) setPage(1);
+  }, [open]);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[80vh] overflow-y-auto">
+      <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>All Reviews</DialogTitle>
+          <DialogTitle>All Reviews ({reviews.length})</DialogTitle>
         </DialogHeader>
-        <motion.div className="space-y-4" variants={containerVariants}>
-          <AnimatePresence>
-            {reviews.map((review) => (
-              <ReviewCard
-                key={review.id}
-                review={review}
-                renderStars={renderStars}
-              />
-            ))}
-          </AnimatePresence>
-        </motion.div>
+        <AnimatePresence>
+          {open && (
+            <motion.div
+              className="space-y-6 mt-4"
+              variants={containerVariants}
+              initial="hidden"
+              animate="visible"
+            >
+              {currentReviews.map((review) => (
+                <ReviewCard
+                  key={review.id}
+                  review={review}
+                  renderStars={renderStars}
+                />
+              ))}
+
+              {totalPages > 1 && (
+                <div className="flex justify-between items-center pt-4 border-t">
+                  <button
+                    onClick={() => setPage(p => Math.max(1, p - 1))}
+                    disabled={page === 1}
+                    className="px-4 py-2 text-sm disabled:opacity-50"
+                  >
+                    Previous
+                  </button>
+                  <span className="text-sm">Page {page} of {totalPages}</span>
+                  <button
+                    onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                    disabled={page === totalPages}
+                    className="px-4 py-2 text-sm disabled:opacity-50"
+                  >
+                    Next
+                  </button>
+                </div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </DialogContent>
     </Dialog>
   );

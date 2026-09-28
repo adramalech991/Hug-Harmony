@@ -1,11 +1,9 @@
-// hooks/professionals/useFilters.ts
-
 import { useState, useCallback, useMemo, useEffect } from "react";
 import { useSession } from "next-auth/react";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import type { ProfessionalFilters } from "@/types/professional";
 
 export interface Filters extends ProfessionalFilters {
-  // UI-specific state
   selectedDate: Date | undefined;
   timeRange: [number, number];
 
@@ -16,7 +14,7 @@ export interface Filters extends ProfessionalFilters {
   personalityType: string;
 }
 
-const initialFilters: Filters = {
+const defaultInitialFilters: Filters = {
   search: undefined,
   location: undefined,
   minRating: undefined,
@@ -33,7 +31,6 @@ const initialFilters: Filters = {
   timeRange: [0, 1410],
   page: 1,
   limit: 50,
-  // Additional fields
   type: "",
   race: "",
   ethnicity: "",
@@ -45,70 +42,67 @@ const initialFilters: Filters = {
   sex: undefined,
 };
 
-export function useFilters() {
-  const [filters, setFilters] = useState<Filters>(initialFilters);
-  const [appliedFilters, setAppliedFilters] = useState<Filters>(initialFilters);
+export function useFilters(initialFiltersFromUrl?: Partial<Filters>) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { data: session } = useSession();
+
+  // Combine defaults with initial URL params
+  const baseFilters = useMemo(() => {
+    return { ...defaultInitialFilters, ...initialFiltersFromUrl };
+  }, [initialFiltersFromUrl]);
+
+  const [filters, setFilters] = useState<Filters>(baseFilters);
   const [hasAppliedDefaultSex, setHasAppliedDefaultSex] = useState(false);
 
-  // Set default sex filter based on user's sex (opposite)
-  useEffect(() => {
-    if (session?.user?.sex && !filters.sex && !hasAppliedDefaultSex) {
-      const userSex = session.user.sex;
-      let targetSex: string | undefined;
+  // We derive applied filters directly from baseFilters (which includes URL state via Server Component injection)
+  // Wait, if it's purely client side updates, we need to map searchParams to appliedFilters
+  const appliedFilters = useMemo(() => {
+    return { ...baseFilters };
+  }, [baseFilters]);
 
-      if (userSex === "Male") targetSex = "Female";
-      else if (userSex === "Female") targetSex = "Male";
-
-      if (targetSex) {
-        console.log("Setting default sex filter:", targetSex);
-        setFilters((prev) => ({ ...prev, sex: targetSex }));
-        setAppliedFilters((prev) => ({ ...prev, sex: targetSex }));
-        setHasAppliedDefaultSex(true);
-      }
-    }
-  }, [session?.user?.sex, filters.sex, hasAppliedDefaultSex, setFilters, setAppliedFilters]);
-
-  // Load captured location from login if available
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const captured = sessionStorage.getItem("hh_captured_location");
-    if (captured) {
-      try {
-        const { lat, lng, name } = JSON.parse(captured);
-        if (name || (lat && lng)) {
-          console.log("Setting default location from login:", name);
-          const locationFilters: Filters = {
-            ...initialFilters,
-            location: name || "Current Location",
-            currentLat: lat,
-            currentLng: lng,
-            radius: 50, // Default 50 miles radius
-          };
-          setFilters(locationFilters);
-          setAppliedFilters(locationFilters);
-
-          // Clear it so it doesn't stick forever if the user manually clears filters
-          // or we might want to keep it? The requirement says "default value instead of all locations"
-          // Let's keep it in session for now but maybe clear it after first load?
-          // Actually, session storage persists for the tab session, which is fine.
+  // Sync to URL
+  const setAppliedFilters = useCallback((newFilters: Filters | ((prev: Filters) => Filters)) => {
+    const nextFilters = typeof newFilters === "function" ? newFilters(appliedFilters) : newFilters;
+    
+    const params = new URLSearchParams(searchParams.toString());
+    
+    // We update URL params
+    Object.entries(nextFilters).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== "" && (Array.isArray(value) ? value.length > 0 : true)) {
+        if (key === "selectedDate" && value instanceof Date) {
+          params.set("date", value.toISOString().split("T")[0]);
+        } else if (key === "timeRange" && Array.isArray(value)) {
+          if (value[0] !== 0 || value[1] !== 1410) {
+            params.set("timeRangeStart", String(value[0]));
+            params.set("timeRangeEnd", String(value[1]));
+          } else {
+            params.delete("timeRangeStart");
+            params.delete("timeRangeEnd");
+          }
+        } else {
+          params.set(key, String(value));
         }
-      } catch (e) {
-        console.error("Failed to parse captured location:", e);
+      } else {
+        params.delete(key);
       }
-    }
-  }, []);
+    });
+
+    // Also update local unapplied state just in case
+    setFilters(nextFilters);
+
+    router.push(`${pathname}?${params.toString()}`);
+  }, [appliedFilters, pathname, router, searchParams]);
 
   const reset = useCallback(() => {
-    setFilters(initialFilters);
-    setAppliedFilters(initialFilters);
-  }, []);
+    setFilters(defaultInitialFilters);
+    router.push(pathname);
+  }, [pathname, router]);
 
   const removeFilter = useCallback((key: keyof Filters) => {
     const updateFn = (prev: Filters): Filters => {
       const updated = { ...prev };
-
       switch (key) {
         case "minAge":
         case "maxAge":
@@ -134,31 +128,25 @@ export function useFilters() {
           updated.date = undefined;
           break;
         default:
-          (updated as Record<string, unknown>)[key] = initialFilters[key];
+          (updated as Record<string, unknown>)[key] = defaultInitialFilters[key];
       }
-
       return updated;
     };
-
-    setFilters(updateFn);
     setAppliedFilters(updateFn);
-  }, []);
+  }, [setAppliedFilters]);
 
   const activeFilterCount = useMemo(() => {
     let count = 0;
     const f = appliedFilters;
-
     if (f.location) count++;
     if (f.radius && f.currentLat && f.currentLng) count++;
     if (f.minAge !== undefined || f.maxAge !== undefined) count++;
     if (f.selectedDate) count++;
     if (f.timeRange[0] !== 0 || f.timeRange[1] !== 1410) count++;
-    // if (f.hasProfilePic) count++; // Removed
     if (f.onlineStatus) count++;
     if (f.venue) count++;
     if (f.type) count++;
     if (f.minRating && f.minRating > 0) count++;
-
     if (f.race) count++;
     if (f.ethnicity) count++;
     if (f.bodyType) count++;
@@ -166,7 +154,6 @@ export function useFilters() {
     if (f.minRate !== undefined || f.maxRate !== undefined) count++;
     if (f.languages && f.languages.length > 0) count++;
     if (f.sex) count++;
-
     return count;
   }, [appliedFilters]);
 
@@ -200,7 +187,6 @@ export function useFilters() {
     );
   }, [appliedFilters]);
 
-  // Convert applied filters to API-compatible format
   const apiFilters = useMemo((): ProfessionalFilters => {
     const f = appliedFilters;
     return {
@@ -217,12 +203,10 @@ export function useFilters() {
       radius: f.radius,
       unit: f.unit,
       date: f.selectedDate?.toISOString().split("T")[0],
-
       race: f.race || undefined,
       ethnicity: f.ethnicity || undefined,
       bodyType: f.bodyType || undefined,
       personalityType: f.personalityType || undefined,
-
       timeRangeStart: f.timeRange[0] !== 0 ? f.timeRange[0] : undefined,
       timeRangeEnd: f.timeRange[1] !== 1410 ? f.timeRange[1] : undefined,
       sortBy: f.sortBy,

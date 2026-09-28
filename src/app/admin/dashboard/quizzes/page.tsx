@@ -24,6 +24,7 @@ import {
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
+import { getAdminQuizzes, updateAdminQuizStatus, deleteAdminQuiz } from "@/actions/admin/quizzes";
 import { format } from "date-fns";
 import {
     DropdownMenu,
@@ -93,10 +94,9 @@ export default function QuizzesPage() {
     const fetchQuizzes = async () => {
         setLoading(true);
         try {
-            const res = await fetch("/api/admin/quizzes");
-            if (!res.ok) throw new Error("Failed to load quizzes");
-            const data = await res.json();
-            setQuizzes(data);
+            const res = await getAdminQuizzes();
+            if (!res.success) throw new Error(res.error || "Failed to load quizzes");
+            setQuizzes((res.quizzes as unknown as Quiz[]) || []);
         } catch {
             toast.error("Failed to load quizzes");
         } finally {

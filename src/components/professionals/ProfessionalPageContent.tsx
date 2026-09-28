@@ -3,6 +3,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useMemo, useEffect } from "react";
+import { useDebounce } from "use-debounce";
 import { motion } from "framer-motion";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { useProfessionals } from "@/hooks/professionals/useProfessionals";
@@ -24,10 +25,9 @@ const containerVariants = {
   visible: { opacity: 1, y: 0, transition: { staggerChildren: 0.2 } },
 };
 
-export default function ProfessionalPageContent() {
-  const [searchQuery, setSearchQuery] = useState("");
+export default function ProfessionalPageContent({ initialProfessionals, initialTotal, initialLocations, initialFilters }: any) {
   const [isInitialLoad, setIsInitialLoad] = useState(true);
-
+  
   const {
     filters,
     setFilters,
@@ -39,9 +39,23 @@ export default function ProfessionalPageContent() {
     activeFilterCount,
     hasPendingChanges,
     hasActiveFilters,
-  } = useFilters();
+  } = useFilters(initialFilters);
 
-  const { data: session } = useSession();
+  const [searchQuery, setSearchQuery] = useState(initialFilters?.search || "");
+  const [debouncedSearch] = useDebounce(searchQuery, 500);
+
+  // Sync debounced search to URL applied filters
+  useEffect(() => {
+    if (debouncedSearch !== appliedFilters.search && !isInitialLoad) {
+      setAppliedFilters((prev: any) => ({ ...prev, search: debouncedSearch, page: 1 }));
+    }
+  }, [debouncedSearch, setAppliedFilters, appliedFilters.search, isInitialLoad]);
+
+  useEffect(() => {
+    setIsInitialLoad(false);
+  }, []);
+
+const { data: session } = useSession();
 
 
   const [isRadiusDialogOpen, setIsRadiusDialogOpen] = useState(false);
@@ -56,18 +70,10 @@ export default function ProfessionalPageContent() {
   const isMobile = useMediaQuery("(max-width: 768px)");
 
   // Combine search query with API filters
-  const combinedFilters = useMemo(
-    () => ({
-      ...apiFilters,
-      search: searchQuery || undefined,
-    }),
-    [apiFilters, searchQuery]
-  );
+  
 
   // Fetch professionals - include locations only on initial load
-  const { professionals, locations, loading, total } = useProfessionals(
-    combinedFilters,
-    { includeLocations: isInitialLoad }
+  const { professionals, locations, loading, total, hasMore, refetch } = useProfessionals(apiFilters, { includeLocations: isInitialLoad, initialData: { professionals: initialProfessionals, total: initialTotal, locations: initialLocations } }
   );
 
   // Mark initial load as complete after first successful fetch
@@ -211,12 +217,23 @@ export default function ProfessionalPageContent() {
         </CardContent>
       </Card>
 
-      <ProfessionalsGrid
+            <ProfessionalsGrid
         loading={loading}
         professionals={professionals}
         hasActiveFilters={hasActiveFilters || !!searchQuery}
         onClearFilters={handleClear}
       />
+
+      {hasMore && (
+        <div className="flex justify-center pb-12">
+          <button
+            onClick={() => setAppliedFilters((prev: any) => ({ ...prev, page: (prev.page || 1) + 1 }))}
+            className="px-6 py-2 bg-white border border-[#F3CFC6] text-[#2C3E50] rounded-full hover:bg-orange-50 transition-colors shadow-sm font-medium"
+          >
+            {loading ? "Loading..." : "Load More"}
+          </button>
+        </div>
+      )}
 
       <RadiusDialog
         open={isRadiusDialogOpen}

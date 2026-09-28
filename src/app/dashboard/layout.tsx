@@ -5,7 +5,6 @@ import { UserProvider } from "@/hooks/useUserProfile";
 import ClientSessionProvider from "@/components/ClientSessionProvider";
 import Sidebar from "@/components/layout/Sidebar";
 import { LastOnlineUpdater } from "@/components/LastOnlineUpdater";
-// import { EmailVerificationBanner } from "@/components/auth/email-verification-banner";
 import IncomingCallDialog from "@/components/IncomingCallDialog";
 import ApplicationProgressBanner from "@/components/layout/ApplicationProgressBanner";
 import DashboardHeader from "@/components/layout/DashboardHeader";
@@ -32,7 +31,6 @@ export default function DashboardLayout({
 
             {/* Sticky Banners Container */}
             <div className="sticky top-0 lg:top-0 z-30">
-              {/* <EmailVerificationBanner /> */}
               <ApplicationProgressBanner />
               <CycleEarningsBanner />
               <PendingConfirmationsBanner />

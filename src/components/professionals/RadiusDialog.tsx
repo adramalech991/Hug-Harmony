@@ -67,6 +67,9 @@ interface Props {
 
 const radiusOptions = [1, 5, 10, 25, 50, 100];
 
+// Local memory cache for geocode results
+const geocodeCache = new Map<string, LocationResult[]>();
+
 export function RadiusDialog({
   open,
   onOpenChange,

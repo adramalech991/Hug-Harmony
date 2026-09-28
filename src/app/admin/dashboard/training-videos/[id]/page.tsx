@@ -27,6 +27,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { getAdminTrainingVideo, updateTrainingVideo, deleteTrainingVideo } from "@/actions/admin/training-videos";
+import { upload } from '@vercel/blob/client';
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -124,9 +126,10 @@ export default function EditTrainingVideoPage() {
       return;
     }
 
-    fetch(`/api/trainingvideos/${id}`, { credentials: "include" })
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((data) => {
+    getAdminTrainingVideo(id)
+      .then((res) => {
+        if (!res.success || !res.video) return Promise.reject();
+        const data = res.video;
         setVideo(data);
         if (data.durationSec) {
           setDuration(secondsToDuration(data.durationSec));
@@ -220,29 +223,18 @@ export default function EditTrainingVideoPage() {
     setUploadProgress(0);
 
     try {
-      const formData = new FormData();
-      formData.append("file", selectedFile);
-
-      const progressInterval = setInterval(() => {
-        setUploadProgress((prev) => Math.min(prev + 5, 90));
-      }, 300);
-
-      const res = await fetch("/api/trainingvideos/upload", {
-        method: "POST",
-        body: formData,
-        credentials: "include",
+      const newBlob = await upload(selectedFile.name, selectedFile, {
+        access: 'public',
+        handleUploadUrl: '/api/upload',
+        onUploadProgress: (progressEvent) => {
+          if (progressEvent.total) {
+            const progress = Math.round((progressEvent.loaded / progressEvent.total) * 100);
+            setUploadProgress(progress);
+          }
+        },
       });
 
-      clearInterval(progressInterval);
-      setUploadProgress(100);
-
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || "Upload failed");
-      }
-
-      const { url } = await res.json();
-      return url;
+      return newBlob.url;
     } catch (error) {
       console.error("Upload error:", error);
       throw error;

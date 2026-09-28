@@ -13,12 +13,13 @@ import { toast } from "sonner";
 interface Question {
   id: string;
   text: string;
-  options: { id: string; text: string; correct: boolean }[];
+  options: { id: string; text: string; correct?: boolean }[];
 }
 
 interface QuizComponentProps {
   questions: Question[];
-  submitUrl: string;
+  submitUrl?: string; // Legacy
+  onSubmitAction?: (data: { answers: { questionId: string; answerId: string }[] }) => Promise<{ success: boolean; score?: number; passed?: boolean; error?: string; nextEligibleAt?: string | null; results?: { questionId: string; correctAnswerId: string }[] }>;
   onComplete?: (result: any) => void;
   readOnly?: boolean;
 }
@@ -26,6 +27,7 @@ interface QuizComponentProps {
 export default function QuizComponent({
   questions,
   submitUrl,
+  onSubmitAction,
   onComplete,
   readOnly = false,
 }: QuizComponentProps) {
@@ -33,6 +35,7 @@ export default function QuizComponent({
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [score, setScore] = useState<number | null>(null);
+  const [correctMap, setCorrectMap] = useState<Record<string, string>>({}); // questionId -> correctAnswerId
 
   const handleSubmit = async () => {
     if (Object.keys(answers).length < questions.length) {
@@ -42,40 +45,51 @@ export default function QuizComponent({
 
     setSubmitting(true);
     try {
-      const res = await fetch(submitUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          answers: Object.entries(answers).map(([questionId, answerId]) => ({
-            questionId,
-            answerId,
-          })),
-        }),
-        credentials: "include",
-      });
+      const payload = {
+        answers: Object.entries(answers).map(([questionId, answerId]) => ({
+          questionId,
+          answerId,
+        })),
+      };
 
-      const result = await res.json();
+      if (onSubmitAction) {
+        const res = await onSubmitAction(payload);
+        if (!res.success) throw new Error(res.error || "Submission failed");
+        
+        setScore(res.score ?? null);
+        setSubmitted(true);
+        
+        if (res.passed) {
+          toast.success("Congratulations! You passed the quiz.");
+        } else {
+          toast.error(`Quiz failed. Score: ${res.score}%`);
+        }
+        
+        onComplete?.(res);
+      } else if (submitUrl) {
+        const res = await fetch(submitUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          credentials: "include",
+        });
 
-      if (!res.ok) {
-        throw new Error(result.error || "Submission failed");
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.error || "Submission failed");
+
+        setScore(result.score);
+        setSubmitted(true);
+
+        if (result.passed) {
+          toast.success("Congratulations! You passed the quiz.");
+        } else {
+          toast.error(`Quiz failed. Score: ${result.score}%`);
+        }
+        onComplete?.(result);
       }
-
-      setScore(result.score);
-      setSubmitted(true);
-
-      if (result.passed) {
-        toast.success(
-          `🎉 Congratulations! You passed with ${Math.round(result.score)}%`,
-        );
-        if (onComplete) onComplete(result);
-      } else {
-        toast.error(
-          `Score: ${Math.round(result.score)}%. You need 80% to pass.`,
-        );
-      }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Submit error:", error);
-      toast.error("Failed to submit quiz. Please try again.");
+      toast.error(error.message || "Failed to submit quiz. Please try again.");
     } finally {
       setSubmitting(false);
     }

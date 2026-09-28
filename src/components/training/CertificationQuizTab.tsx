@@ -8,12 +8,13 @@ import { Badge } from "@/components/ui/badge";
 import { ClipboardCheck, ArrowLeft, CheckCircle2, FileText, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import QuizComponent from "@/components/training/QuizComponent";
+import { getAvailableQuizzes, getQuizQuestions, submitGeneralQuiz } from "@/actions/training/quiz";
 import { motion } from "framer-motion";
 
 interface QuizSummary {
     id: string;
     title: string;
-    description?: string;
+    description?: string | null;
     isProOnboarding: boolean;
     questionCount: number;
     lastAttempt: {
@@ -26,7 +27,7 @@ interface QuizSummary {
 interface Question {
     id: string;
     text: string;
-    options: { id: string; text: string; correct: boolean }[];
+    options: { id: string; text: string; correct?: boolean }[];
 }
 
 export default function CertificationQuizTab() {
@@ -39,10 +40,9 @@ export default function CertificationQuizTab() {
     const fetchQuizzes = useCallback(async () => {
         setLoading(true);
         try {
-            const res = await fetch("/api/quizzes", { credentials: "include" });
-            if (!res.ok) throw new Error("Failed to load quizzes");
-            const data = await res.json();
-            setQuizzes(data);
+            const res = await getAvailableQuizzes();
+            if (!res.success) throw new Error(res.error || "Failed to load quizzes");
+            setQuizzes(res.quizzes || []);
         } catch (error) {
             console.error(error);
             toast.error("Failed to load available quizzes");
@@ -58,10 +58,9 @@ export default function CertificationQuizTab() {
     const handleSelectQuiz = async (quizId: string) => {
         setLoadingQuiz(true);
         try {
-            const res = await fetch(`/api/quizzes/${quizId}/questions`, { credentials: "include" });
-            if (!res.ok) throw new Error("Failed to load quiz questions");
-            const data = await res.json();
-            setQuizQuestions(data.questions);
+            const res = await getQuizQuestions(quizId);
+            if (!res.success || !res.quiz) throw new Error(res.error || "Failed to load quiz questions");
+            setQuizQuestions(res.quiz.questions as Question[]);
             setSelectedQuiz(quizId);
         } catch {
             toast.error("Failed to start quiz");
@@ -109,7 +108,9 @@ export default function CertificationQuizTab() {
 
                 <QuizComponent
                     questions={quizQuestions}
-                    submitUrl={`/api/quizzes/${selectedQuiz}/submit`}
+                    onSubmitAction={async (data) => {
+                        return submitGeneralQuiz({ quizId: selectedQuiz, answers: data.answers });
+                    }}
                     onComplete={handleQuizComplete}
                 />
             </div>

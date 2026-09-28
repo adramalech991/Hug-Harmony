@@ -304,11 +304,11 @@ enum ProOnboardingStatus {
 model VideoSession {
   id String @id @default(auto()) @map("_id") @db.ObjectId
 
-  // Chime Meeting Info
+  // Daily.co Meeting Info
   meetingId         String  @unique
   externalMeetingId String? @unique
   mediaRegion       String  @default("us-east-2")
-  mediaPlacement    Json?
+  mediaPlacement    Json?   // Daily.co room metadata (serialized)
 
   // Participants
   userId         String @db.ObjectId
