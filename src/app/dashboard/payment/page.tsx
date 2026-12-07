@@ -7,22 +7,22 @@ import { motion } from "framer-motion";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { usePaymentDashboard } from "@/hooks/payments";
+import { usePaymentDashboard } from "@/modules/payments/hooks";
 
 // Components
-import { EarningsSummaryCard } from "@/components/payments/EarningsSummaryCard";
-import { CurrentCycleCard } from "@/components/payments/CurrentCycleCard";
-import { PendingConfirmationsCard } from "@/components/payments/PendingConfirmationsCard";
-import { UpcomingEarningsCard } from "@/components/payments/UpcomingEarningsCard";
-import { PendingFeesCard } from "@/components/payments/PendingFeesCard";
-import { EarningsTable } from "@/components/payments/EarningsTable";
-import { FeeChargeHistoryTable } from "@/components/payments/FeeChargeHistoryTable";
-import { WeeklyBreakdownChart } from "@/components/payments/WeeklyBreakdownChart";
-import { MonthlyBreakdownTable } from "@/components/payments/MonthlyBreakdownTable";
-import { PaymentPageSkeleton } from "@/components/payments/PaymentPageSkeleton";
-import { EmptyEarningsState } from "@/components/payments/EmptyEarningsState";
-import { ConfirmationDialog } from "@/components/payments/ConfirmationDialog";
-import { PaymentMethodCard } from "@/components/payments/PaymentMethodCard";
+import { EarningsSummaryCard } from "@/modules/payments/components/EarningsSummaryCard";
+import { CurrentCycleCard } from "@/modules/payments/components/CurrentCycleCard";
+import { PendingConfirmationsCard } from "@/modules/payments/components/PendingConfirmationsCard";
+import { UpcomingEarningsCard } from "@/modules/payments/components/UpcomingEarningsCard";
+import { PendingFeesCard } from "@/modules/payments/components/PendingFeesCard";
+import { EarningsTable } from "@/modules/payments/components/EarningsTable";
+import { FeeChargeHistoryTable } from "@/modules/payments/components/FeeChargeHistoryTable";
+import { WeeklyBreakdownChart } from "@/modules/payments/components/WeeklyBreakdownChart";
+import { MonthlyBreakdownTable } from "@/modules/payments/components/MonthlyBreakdownTable";
+import { PaymentPageSkeleton } from "@/modules/payments/components/PaymentPageSkeleton";
+import { EmptyEarningsState } from "@/modules/payments/components/EmptyEarningsState";
+import { ConfirmationDialog } from "@/modules/payments/components/ConfirmationDialog";
+import { PaymentMethodCard } from "@/modules/payments/components/PaymentMethodCard";
 
 const containerVariants = {
   hidden: { opacity: 0 },

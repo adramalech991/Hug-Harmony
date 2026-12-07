@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search, X, Keyboard } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import NotificationsDropdown from "@/components/NotificationsDropdown";
+import NotificationsDropdown from "@/modules/notifications/components/NotificationsDropdown";
 
 export default function DashboardHeader() {
   const router = useRouter();

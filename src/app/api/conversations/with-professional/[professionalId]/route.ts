@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import prisma from "@/lib/prisma"; // Adjust path
-import { authOptions } from "@/lib/auth"; // Adjust path
+import { authOptions } from "@/modules/auth/lib/auth"; // Adjust path
 
 export async function GET(
   req: NextRequest,

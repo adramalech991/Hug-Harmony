@@ -22,14 +22,15 @@ const PUBLIC_API_ROUTES = [
   "/api/auth/verify-email",
   "/api/auth/resend-verification",
   "/api/auth/reset-password",
-  "/api/users/update-online-status",
   "/api/cron/",
-  "/api/video/signal",
+  "/api/webhooks/stripe",
+  "/api/upload",
 ];
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
+  const rawToken = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
+  const token = rawToken && !rawToken.revoked ? rawToken : null;
 
   // 1. Check if route is public
   const isPublicApi = PUBLIC_API_ROUTES.some((r) => pathname.startsWith(r));
@@ -46,7 +47,17 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(new URL(dest, req.url));
   }
 
-  // 3. Admin routes protection
+  // 3. Admin API routes protection
+  if (pathname.startsWith("/api/admin/")) {
+    if (!token) {
+      return NextResponse.json({ success: false, error: "Authentication required" }, { status: 401 });
+    }
+    if (!token.isAdmin && !token.isModerator) {
+      return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
+    }
+  }
+
+  // 4. Admin pages protection
   if (pathname.startsWith("/admin") && pathname !== "/admin") {
     if (!token) {
       return NextResponse.redirect(new URL("/admin", req.url));
@@ -56,7 +67,7 @@ export async function middleware(req: NextRequest) {
     }
   }
 
-  // 4. Require authentication for everything else
+  // 5. Require authentication for everything else
   if (!isPublicApi && !isPublicPage && !token) {
     if (pathname.startsWith("/api/")) {
       return NextResponse.json({ success: false, error: "Authentication required" }, { status: 401 });
@@ -71,6 +82,6 @@ export async function middleware(req: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|manifest.json|hh-icon.png|service-worker.js).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.json|hh-icon.png|service-worker.js|custom-sw.js|sw.js|workbox-.*\\.js).*)",
   ],
 };

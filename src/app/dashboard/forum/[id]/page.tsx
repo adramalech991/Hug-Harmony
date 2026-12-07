@@ -540,7 +540,7 @@ export default function PostPage() {
             initial="hidden"
             animate="visible"
             exit="hidden"
-            className="sticky bottom-0 bg-white py-4 -mx-4 px-4 shadow-t-sm"
+            className="pt-2"
           >
             <Card className="shadow-sm">
               <CardHeader className="pb-2">

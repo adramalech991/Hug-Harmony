@@ -1,9 +1,10 @@
 // src/app/api/video/create/route.ts
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/modules/auth/lib/auth";
 import prisma from "@/lib/prisma";
-import { createDailyMeeting } from "@/lib/services/daily";
+import { createDailyMeeting } from "@/modules/video/services/daily";
+import { canUsersInteract } from "@/lib/services/blocking.service";
 import { randomUUID } from "crypto";
 
 export async function POST(request: Request) {
@@ -44,6 +45,20 @@ export async function POST(request: Request) {
       );
     }
 
+    const professionalUserId = professional.applications[0]?.userId;
+    if (professionalUserId) {
+      const canInteract = await canUsersInteract(
+        session.user.id,
+        professionalUserId
+      );
+      if (!canInteract) {
+        return NextResponse.json(
+          { error: "Cannot start video session with this user" },
+          { status: 403 }
+        );
+      }
+    }
+
     // Get user info
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
@@ -54,8 +69,35 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    // Check if there's already an active session for this appointment
+    // Verify appointment ownership and check for existing session
     if (appointmentId) {
+      const appointment = await prisma.appointment.findUnique({
+        where: { id: appointmentId },
+        select: { id: true, userId: true, professionalId: true },
+      });
+
+      if (!appointment) {
+        return NextResponse.json(
+          { error: "Appointment not found" },
+          { status: 404 }
+        );
+      }
+
+      const isApptParticipant =
+        appointment.userId === session.user.id ||
+        (professionalUserId !== undefined &&
+          professionalUserId === session.user.id);
+
+      if (
+        appointment.professionalId !== professionalId ||
+        (!isApptParticipant && !session.user.isAdmin)
+      ) {
+        return NextResponse.json(
+          { error: "Not authorized for this appointment" },
+          { status: 403 }
+        );
+      }
+
       const existingSession = await prisma.videoSession.findFirst({
         where: {
           appointmentId,
@@ -130,7 +172,7 @@ export async function POST(request: Request) {
       meetingId,
       externalMeetingId,
       mediaRegion: "global",
-      mediaPlacement: { roomUrl, token }, 
+      mediaPlacement: { roomUrl },
       userId: session.user.id,
       professionalId,
       scheduledStart: scheduledStart ? new Date(scheduledStart) : null,

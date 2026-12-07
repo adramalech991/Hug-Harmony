@@ -2,8 +2,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { getEarningById } from "@/lib/services/payments";
+import { authOptions } from "@/modules/auth/lib/auth";
+import { getEarningById } from "@/modules/payments/services";
 import prisma from "@/lib/prisma";
 
 export async function GET(

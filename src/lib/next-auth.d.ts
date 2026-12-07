@@ -53,6 +53,7 @@ declare module "next-auth" {
     googleId?: string | null;
     appleId?: string | null;
     facebookId?: string | null;
+    status?: string;
   }
 }
 
@@ -69,6 +70,9 @@ declare module "next-auth/jwt" {
     isAdmin?: boolean;
     isModerator?: boolean;
     emailVerified?: boolean;
+    status?: string;
+    revoked?: boolean;
+    statusCheckedAt?: number;
 
     // OAuth provider IDs (optional)
     googleId?: string | null;

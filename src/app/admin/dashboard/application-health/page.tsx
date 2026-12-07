@@ -1,6 +1,6 @@
 "use client";
 
-import HealthDashboard from "@/components/admin/health/HealthDashboard";
+import HealthDashboard from "@/modules/admin/components/health/HealthDashboard";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";

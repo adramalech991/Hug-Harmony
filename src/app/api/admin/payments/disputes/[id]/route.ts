@@ -2,8 +2,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { getConfirmationById, resolveDispute } from "@/lib/services/payments";
+import { authOptions } from "@/modules/auth/lib/auth";
+import { getConfirmationById, resolveDispute } from "@/modules/payments/services";
 import { z } from "zod";
 
 const resolveSchema = z.object({

@@ -6,7 +6,7 @@ import QuizForm from "../QuizForm";
 import { motion } from "framer-motion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
-import { getAdminQuiz } from "@/actions/admin/quizzes";
+import { getAdminQuiz } from "@/modules/admin/actions/quizzes";
 
 export default function EditQuizPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = React.use(params);

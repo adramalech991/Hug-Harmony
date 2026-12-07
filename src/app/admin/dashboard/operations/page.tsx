@@ -110,7 +110,7 @@ import {
   PRIORITY_COLORS,
   TYPE_COLORS,
   CATEGORY_LABELS,
-} from "@/types/operations";
+} from "@/modules/admin/types/operations";
 
 // Animation variants
 const containerVariants = {

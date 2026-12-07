@@ -13,8 +13,8 @@ import {
 import { useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
 import useSWR from "swr";
-import { getUnreadNotificationCount } from "@/actions/notifications"; // <-- Add this import
-import { type ProOnboardingStatus } from "@/lib/constants/application-status";
+import { getUnreadNotificationCount } from "@/modules/notifications/actions"; // <-- Add this import
+import { type ProOnboardingStatus } from "@/modules/professionals/constants/application-status";
 
 interface Profile {
   id: string;
@@ -76,10 +76,6 @@ export function UserProvider({ children }: { children: ReactNode }) {
             credentials: "include",
           }),
           fetch("/api/professionals/application?me=true", {
-            cache: "no-store",
-            credentials: "include",
-          }),
-          fetch("/api/notifications/unread-count", {
             cache: "no-store",
             credentials: "include",
           }),

@@ -351,13 +351,13 @@ function SearchPageContent() {
 
         {/* Type Filter Tabs */}
         <Tabs value={activeType} onValueChange={handleTypeChange}>
-          <TabsList className="grid w-full grid-cols-4 lg:grid-cols-8">
+          <TabsList className="flex flex-wrap h-auto w-full justify-start gap-1 p-1">
             {Object.entries(typeConfig).map(([key, config]) => {
               const Icon = config.icon;
               const count = counts[key] || 0;
               return (
-                <TabsTrigger key={key} value={key} className="relative">
-                  <Icon className="h-4 w-4 mr-2" />
+                <TabsTrigger key={key} value={key} className="relative flex items-center gap-1.5 px-3 py-1.5 whitespace-nowrap">
+                  <Icon className="h-4 w-4 shrink-0" />
                   {config.label}
                   {hasSearched && count > 0 && (
                     <Badge

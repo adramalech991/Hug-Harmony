@@ -6,8 +6,8 @@
 import { useSearchParams, useRouter } from "next/navigation";
 import { useState, useEffect, useCallback } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import TrainingVideosTab from "@/components/training/TrainingVideosTab";
-import CertificationQuizTab from "@/components/training/CertificationQuizTab";
+import TrainingVideosTab from "@/modules/training/components/TrainingVideosTab";
+import CertificationQuizTab from "@/modules/training/components/CertificationQuizTab";
 import { motion } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BadgeCheck, Sparkles, ClipboardCheck, ShieldCheck, Loader2 } from "lucide-react";
@@ -28,7 +28,7 @@ import {
     useElements
 } from "@stripe/react-stripe-js";
 import { getStripe } from "@/lib/stripe-client";
-import { createBadgePaymentIntent } from "@/actions/onboarding/badge";
+import { createBadgePaymentIntent } from "@/modules/professionals/actions/badge";
 import { toast } from "sonner";
 import { AlertCircle, Lock } from "lucide-react";
 import { Label } from "@/components/ui/label";

@@ -2,7 +2,7 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { getApplicationDetails, updateApplicationStatus } from "@/actions/admin/professional-applications";
+import { getApplicationDetails, updateApplicationStatus } from "@/modules/admin/actions/professional-applications";
 import { motion } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -42,7 +42,7 @@ import {
   formatCooldown,
   type ProOnboardingStatus,
   type VenueType,
-} from "@/lib/constants/application-status";
+} from "@/modules/professionals/constants/application-status";
 
 interface Application {
   id: string;

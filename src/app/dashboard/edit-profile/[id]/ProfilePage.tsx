@@ -8,13 +8,13 @@ import { motion } from "framer-motion";
 import { Card, CardContent } from "@/components/ui/card";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
-import { ProfileHeader } from "@/components/edit-profile/ProfileHeader";
-import { PersonalInfoSection } from "@/components/edit-profile/PersonalInfoSection";
-import { ProfessionalInfoSection } from "@/components/edit-profile/ProfessionalInfoSection";
-import { PhotoGallerySection } from "@/components/edit-profile/PhotoGallerySection";
-import { useProfile } from "@/hooks/edit-profile/useProfile";
-import { userProfileSchema } from "@/lib/validations/profile";
-import { updateUserProfile } from "@/actions/profile/update";
+import { ProfileHeader } from "@/modules/profile/components/edit/ProfileHeader";
+import { PersonalInfoSection } from "@/modules/profile/components/edit/PersonalInfoSection";
+import { ProfessionalInfoSection } from "@/modules/profile/components/edit/ProfessionalInfoSection";
+import { PhotoGallerySection } from "@/modules/profile/components/edit/PhotoGallerySection";
+import { useProfile } from "@/modules/profile/hooks/useProfile";
+import { userProfileSchema } from "@/modules/profile/validations/profile";
+import { updateUserProfile } from "@/modules/profile/actions/update";
 
 const containerVariants = {
   hidden: { opacity: 0 },

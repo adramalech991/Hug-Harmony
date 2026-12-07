@@ -1,7 +1,7 @@
 // src/app/api/push/subscribe/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/modules/auth/lib/auth";
 import prisma from "@/lib/prisma";
 
 /**

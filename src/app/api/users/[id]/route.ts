@@ -6,7 +6,7 @@ import { Prisma } from "@prisma/client";
 import { getServerSession } from "next-auth";
 import { z } from "zod";
 import prisma from "@/lib/prisma";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/modules/auth/lib/auth";
 
 const updateUserSchema = z.object({
   name: z.string().min(1, "Name is required").optional(),
@@ -75,12 +75,20 @@ const updateUserSchema = z.object({
 
 export async function GET(req: Request) {
   try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const url = new URL(req.url);
     const id = url.pathname.split("/").pop();
 
     if (!id) {
       return NextResponse.json({ error: "Invalid user ID" }, { status: 400 });
     }
+
+    const canSeePii =
+      session.user.id === id || session.user.isAdmin || session.user.isModerator;
 
     const user = await prisma.user.findUnique({
       where: { id },
@@ -89,8 +97,8 @@ export async function GET(req: Request) {
         name: true,
         firstName: true,
         lastName: true,
-        email: true,
-        phoneNumber: true,
+        email: canSeePii,
+        phoneNumber: canSeePii,
         profileImage: true,
         lastOnline: true,
         location: true,
@@ -126,8 +134,9 @@ export async function GET(req: Request) {
           : "Unknown User"),
       firstName: user.firstName || "",
       lastName: user.lastName || "",
-      email: user.email,
-      phoneNumber: user.phoneNumber || "",
+      ...(canSeePii
+        ? { email: user.email, phoneNumber: user.phoneNumber || "" }
+        : {}),
       profileImage: user.profileImage || "",
       lastOnline: user.lastOnline || "",
       location: user.location || "",
@@ -144,8 +153,8 @@ export async function GET(req: Request) {
       petOwnership: user.petOwnership || "",
       status: user.status,
       createdAt: user.createdAt,
-      heardFrom: user.heardFrom || null,
-      heardFromOther: user.heardFromOther || null,
+      heardFrom: canSeePii ? user.heardFrom || null : null,
+      heardFromOther: canSeePii ? user.heardFromOther || null : null,
       username: user.username || null,
     });
   } catch (error) {
@@ -217,7 +226,9 @@ export async function PATCH(req: Request) {
       userUpdateData.favoriteMedia = validatedData.favoriteMedia;
     if (validatedData.petOwnership)
       userUpdateData.petOwnership = validatedData.petOwnership;
-    if (validatedData.status) userUpdateData.status = validatedData.status;
+    if (validatedData.status && currentUser?.isAdmin) {
+      userUpdateData.status = validatedData.status;
+    }
 
     // === UPDATE USER ===
     const updatedUser = await prisma.user.update({

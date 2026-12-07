@@ -27,7 +27,7 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { updateVideoProgress } from "@/actions/onboarding/video";
+import { updateVideoProgress } from "@/modules/professionals/actions/video";
 
 /* eslint-disable @typescript-eslint/no-namespace */
 declare global {

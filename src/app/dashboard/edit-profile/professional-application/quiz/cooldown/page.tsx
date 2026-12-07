@@ -10,7 +10,7 @@ import { Clock, ArrowLeft, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { getQuizCooldown } from "@/actions/onboarding/quiz";
+import { getQuizCooldown } from "@/modules/professionals/actions/quiz";
 
 export default function CooldownPage() {
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);

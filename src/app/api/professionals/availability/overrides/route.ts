@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/modules/auth/lib/auth";
 import {
     getAvailabilityOverrides,
     createAvailabilityOverride,
     deleteAvailabilityOverride,
-} from "@/lib/services/professionals";
+} from "@/modules/professionals/services/professionals";
 import { z } from "zod";
 import prisma from "@/lib/prisma";
 

@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { getServerSession } from "next-auth/next";
 import prisma from "@/lib/prisma";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/modules/auth/lib/auth";
 import { buildDisplayName } from "@/lib/utils";
 
 // Note: The Prisma.AppointmentGetPayload type might need regeneration after schema changes
@@ -156,7 +156,5 @@ export async function GET() {
   } catch (error) {
     console.error("GET client appointments error:", error);
     return NextResponse.json({ error: "Server error" }, { status: 500 });
-  } finally {
-    await prisma.$disconnect();
   }
 }

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
-import { getProfileById, recordProfileVisit } from "@/lib/services/profiles";
-import { ProfileClient } from "@/components/profile/ProfileClient";
-import { auth } from "@/lib/session";
+import { getProfileById, recordProfileVisit } from "@/modules/profile/services/profiles";
+import { ProfileClient } from "@/modules/profile/components/view/ProfileClient";
+import { auth } from "@/modules/auth/lib/session";
 import prisma from "@/lib/prisma";
 
 interface ProfilePageProps {

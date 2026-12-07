@@ -2,14 +2,14 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/modules/auth/lib/auth";
 import prisma from "@/lib/prisma";
 import { z } from "zod";
 import {
   OPERATION_STATUSES,
   PRIORITIES,
   OPERATION_TYPES,
-} from "@/types/operations";
+} from "@/modules/admin/types/operations";
 
 // Validation schema for updating operations
 const updateOperationSchema = z.object({

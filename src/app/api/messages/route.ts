@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import prisma from "@/lib/prisma";
-import { authOptions } from "@/lib/auth";
-import { createMessageNotification } from "@/lib/notifications";
+import { authOptions } from "@/modules/auth/lib/auth";
+import { createMessageNotification } from "@/modules/notifications/lib/notifications";
 import { pusherServer } from "@/lib/pusher";
 
 export async function POST(request: NextRequest) {
@@ -31,6 +31,27 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  if (text !== undefined && text !== null) {
+    if (typeof text !== "string" || text.length > 5000) {
+      return NextResponse.json(
+        { error: "Message text must be a string up to 5000 characters" },
+        { status: 400 }
+      );
+    }
+  }
+
+  if (imageUrl !== undefined && imageUrl !== null) {
+    if (
+      typeof imageUrl !== "string" ||
+      (!imageUrl.startsWith("https://") && !imageUrl.startsWith("/"))
+    ) {
+      return NextResponse.json(
+        { error: "Invalid image URL" },
+        { status: 400 }
+      );
+    }
+  }
+
   if (
     !/^[0-9a-fA-F]{24}$/.test(conversationId) ||
     !/^[0-9a-fA-F]{24}$/.test(recipientId)
@@ -57,6 +78,17 @@ export async function POST(request: NextRequest) {
     );
     if (!isParticipant) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+    }
+
+    const otherParticipantId =
+      conversation.userId1 === session.user.id
+        ? conversation.userId2
+        : conversation.userId1;
+    if (recipientId !== otherParticipantId) {
+      return NextResponse.json(
+        { error: "Recipient must be the other conversation participant" },
+        { status: 400 }
+      );
     }
 
     // Check if conversation is blocked by moderator

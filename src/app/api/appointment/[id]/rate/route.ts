@@ -3,9 +3,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import prisma from "@/lib/prisma";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/modules/auth/lib/auth";
 import { z } from "zod";
-import { createAppointmentSystemMessage } from "@/lib/services/appointment-messages";
+import { createAppointmentSystemMessage } from "@/modules/appointments/services/appointment-messages";
 
 const schema = z.object({
   adjustedRate: z.number().min(0),
@@ -31,6 +31,7 @@ export async function POST(
     const appt = await prisma.appointment.findUnique({
       where: { id },
       select: {
+        status: true,
         professionalId: true,
         rate: true,
         adjustedRate: true,
@@ -73,6 +74,15 @@ export async function POST(
               "Forbidden: You do not have permission to modify this appointment's rate.",
           },
           { status: 403 }
+        );
+      }
+
+      if (!["upcoming", "pending"].includes(appt.status)) {
+        return NextResponse.json(
+          {
+            error: "Rate can only be adjusted before an appointment begins",
+          },
+          { status: 400 }
         );
       }
     }

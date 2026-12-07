@@ -26,7 +26,11 @@ import {
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
-import { getAdminTrainingVideos, deleteTrainingVideo } from "@/actions/admin/training-videos";
+import {
+  getAdminTrainingVideos,
+  updateTrainingVideo,
+  deleteTrainingVideo,
+} from "@/modules/admin/actions/training-videos";
 import { format } from "date-fns";
 import {
   DropdownMenu,
@@ -94,12 +98,9 @@ export default function TrainingVideosPage() {
   const fetchVideos = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/trainingvideos?admin=true", {
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error("Failed to load videos");
-      const data = await res.json();
-      setVideos(data);
+      const res = await getAdminTrainingVideos();
+      if (!res.success) throw new Error(res.error || "Failed to load videos");
+      setVideos(res.videos || []);
     } catch {
       toast.error("Failed to load videos");
     } finally {
@@ -112,13 +113,14 @@ export default function TrainingVideosPage() {
     if (!video) return;
 
     try {
-      const res = await fetch(`/api/trainingvideos/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isActive: !video.isActive }),
-        credentials: "include",
+      const res = await updateTrainingVideo(id, {
+        name: video.name,
+        url: video.url,
+        durationSec: video.durationSec ?? null,
+        isActive: !video.isActive,
+        isProOnboarding: video.isProOnboarding,
       });
-      if (!res.ok) throw new Error();
+      if (!res.success) throw new Error(res.error);
       toast.success(
         video.isActive ? "Video unpublished" : "Video published successfully"
       );
@@ -132,11 +134,8 @@ export default function TrainingVideosPage() {
     if (!deleteId) return;
     setDeleting(true);
     try {
-      const res = await fetch(`/api/trainingvideos/${deleteId}`, {
-        method: "DELETE",
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error();
+      const res = await deleteTrainingVideo(deleteId);
+      if (!res.success) throw new Error(res.error);
       toast.success("Video deleted successfully");
       fetchVideos();
     } catch {

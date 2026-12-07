@@ -28,6 +28,7 @@ import Image from "next/image";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { useCart } from "@/modules/merchandise/hooks/useCart";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -51,7 +52,7 @@ interface OrderItem {
 
 interface Order {
   id: string;
-  status: "pending" | "processing" | "completed" | "cancelled";
+  status: "pending" | "pending_payment" | "processing" | "completed" | "cancelled";
   totalAmount: number;
   createdAt: string;
   items: OrderItem[];
@@ -77,6 +78,7 @@ const STATUS_COLORS: Record<
   { bg: string; text: string; icon: React.ElementType }
 > = {
   pending: { bg: "bg-yellow-100", text: "text-yellow-700", icon: Clock },
+  pending_payment: { bg: "bg-amber-100", text: "text-amber-700", icon: Clock },
   processing: { bg: "bg-blue-100", text: "text-blue-700", icon: Truck },
   completed: { bg: "bg-green-100", text: "text-green-700", icon: CheckCircle },
   cancelled: { bg: "bg-red-100", text: "text-red-700", icon: XCircle },
@@ -91,9 +93,18 @@ export default function OrdersPage() {
   const [statusFilter, setStatusFilter] = useState("");
 
   const { data: session, status } = useSession();
+  const { clearCart } = useCart();
   const router = useRouter();
   const searchInputRef = useRef<HTMLInputElement>(null);
   const initialFetchDone = useRef(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("checkout") === "success") {
+      clearCart();
+      toast.success("Payment received! Your order is being processed.");
+    }
+  }, [clearCart]);
 
   // Keyboard shortcut handler
   useEffect(() => {

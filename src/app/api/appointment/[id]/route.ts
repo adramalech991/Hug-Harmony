@@ -3,7 +3,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import prisma from "@/lib/prisma";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/modules/auth/lib/auth";
 import { createEvent, EventAttributes } from "ics";
 
 export async function GET(
@@ -63,7 +63,7 @@ export async function GET(
           appt.professional?.name || "Professional"
         } for ${appt.user?.name || "Client"}. Rate: $${appt.professional?.rate || 50}`,
         location:
-          appt.professional?.applications?.[0].user?.location ||
+          appt.professional?.applications?.[0]?.user?.location ||
           "Virtual Session",
       };
 
@@ -90,7 +90,7 @@ export async function GET(
       headers: {
         "Content-Type": "text/calendar; charset=utf-8",
         "Content-Disposition": `inline; filename="appointments-${userId}.ics"`,
-        "Cache-Control": "public, max-age=3600",
+        "Cache-Control": "private, no-store",
       },
     });
   } catch (error) {

@@ -20,7 +20,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import ProposalCard from "@/components/ProposalCard";
+import ProposalCard from "@/modules/messaging/components/ProposalCard";
 
 interface Proposal {
   id: string;
@@ -133,7 +133,7 @@ export default function ProposalsPage() {
     status: "accepted" | "rejected"
   ) => {
     try {
-      const res = await fetch(`/api/proposals/${proposalId}/status`, {
+      const res = await fetch(`/api/proposals/${proposalId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status }),

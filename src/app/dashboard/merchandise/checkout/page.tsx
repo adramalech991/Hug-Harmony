@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,10 +18,9 @@ import {
   Mail,
 } from "lucide-react";
 import Link from "next/link";
-import { useCart } from "@/hooks/useCart";
+import { useCart } from "@/modules/merchandise/hooks/useCart";
 import { toast } from "sonner";
-import { useRouter } from "next/navigation";
-import OrderItem from "@/components/merchandise/OrderItem";
+import OrderItem from "@/modules/merchandise/components/OrderItem";
 
 const containerVariants = {
   hidden: { opacity: 0, y: 20 },
@@ -38,12 +37,18 @@ const itemVariants = {
 };
 
 export default function CheckoutPage() {
-  const { cart, getTotal, clearCart, isLoading } = useCart();
-  const router = useRouter();
+  const { cart, getTotal, isLoading } = useCart();
   const [form, setForm] = useState({ email: "", address: "" });
   const [submitting, setSubmitting] = useState(false);
 
   const total = getTotal();
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("cancelled") === "true") {
+      toast.info("Payment was cancelled. Your cart items are still saved.");
+    }
+  }, []);
 
   // Stats
   const stats = useMemo(() => {
@@ -71,15 +76,18 @@ export default function CheckoutPage() {
       const res = await fetch("/api/merchandise/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: cart, ...form }),
+        body: JSON.stringify({
+          items: cart.map((item) => ({ id: item.id, quantity: item.quantity })),
+          email: form.email,
+          address: form.address,
+        }),
       });
 
-      if (res.ok) {
-        clearCart();
-        toast.success("Order placed successfully!");
-        router.push("/dashboard/orders");
+      const data = await res.json();
+      if (res.ok && data.checkoutUrl) {
+        window.location.href = data.checkoutUrl;
       } else {
-        toast.error("Checkout failed – try again");
+        toast.error(data.error || "Checkout failed – try again");
       }
     } catch {
       toast.error("Network error");

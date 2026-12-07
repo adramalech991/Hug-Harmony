@@ -40,7 +40,7 @@ import {
   VENUE_ICONS,
   type ProOnboardingStatus,
   type VenueType,
-} from "@/lib/constants/application-status";
+} from "@/modules/professionals/constants/application-status";
 
 interface Application {
   id: string;

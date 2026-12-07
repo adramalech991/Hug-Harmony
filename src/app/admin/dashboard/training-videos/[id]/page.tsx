@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { getAdminTrainingVideo, updateTrainingVideo, deleteTrainingVideo } from "@/actions/admin/training-videos";
+import { getAdminTrainingVideo, updateTrainingVideo, deleteTrainingVideo } from "@/modules/admin/actions/training-videos";
 import { upload } from '@vercel/blob/client';
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -71,7 +71,7 @@ const containerVariants = {
 };
 
 export default function EditTrainingVideoPage() {
-  const { id } = useParams();
+  const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -284,22 +284,16 @@ export default function EditTrainingVideoPage() {
         finalUrl = newUrl.trim();
       }
 
-      const res = await fetch(`/api/trainingvideos/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: video.name.trim(),
-          url: finalUrl,
-          durationSec,
-          isActive: video.isActive,
-          isProOnboarding: video.isProOnboarding,
-        }),
-        credentials: "include",
+      const res = await updateTrainingVideo(id, {
+        name: video.name.trim(),
+        url: finalUrl,
+        durationSec: durationSec ?? null,
+        isActive: video.isActive,
+        isProOnboarding: video.isProOnboarding,
       });
 
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || "Failed to save");
+      if (!res.success) {
+        throw new Error(res.error || "Failed to save");
       }
 
       toast.success("Video updated successfully");
@@ -314,11 +308,8 @@ export default function EditTrainingVideoPage() {
   const handleDelete = async () => {
     setDeleting(true);
     try {
-      const res = await fetch(`/api/trainingvideos/${id}`, {
-        method: "DELETE",
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error();
+      const res = await deleteTrainingVideo(id);
+      if (!res.success) throw new Error(res.error || "Failed to delete");
       toast.success("Video deleted successfully");
       router.push("/admin/dashboard/training-videos");
     } catch {

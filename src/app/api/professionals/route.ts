@@ -3,18 +3,18 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/modules/auth/lib/auth";
 import {
   getProfessionals,
   getProfessionalById,
   getUniqueLocations,
-} from "@/lib/services/professionals";
+} from "@/modules/professionals/services/professionals";
 import {
   professionalFiltersSchema,
   professionalIdSchema,
-} from "@/lib/validations/professionals";
+} from "@/modules/professionals/validations/professionals";
 import prisma from "@/lib/prisma";
-import { ProfessionalFilters } from "@/types/professional";
+import { ProfessionalFilters } from "@/modules/professionals/types/professional";
 
 /**
  * GET /api/professionals

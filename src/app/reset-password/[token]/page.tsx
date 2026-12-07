@@ -22,7 +22,7 @@ import { Eye, EyeOff, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { Card } from "@/components/ui/card";
-import { passwordSchema } from "@/lib/validations/auth";
+import { passwordSchema } from "@/modules/auth/validations/auth";
 import logo from "../../../../public/hh-logo.png";
 
 const formSchema = z

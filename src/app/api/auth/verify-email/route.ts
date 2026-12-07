@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   validateVerificationToken,
   markEmailAsVerified,
-} from "@/lib/services/verification-token";
+} from "@/modules/auth/services/verification-token";
 import { sendWelcomeEmail } from "@/lib/services/email";
 
 export async function GET(request: NextRequest) {

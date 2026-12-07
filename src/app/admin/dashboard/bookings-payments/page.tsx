@@ -36,7 +36,7 @@ interface Booking {
   time: string;
   cuddlerName: string;
   clientName: string;
-  status: "booked" | "canceled" | "no-show";
+  status: string;
 }
 
 interface Payment {
@@ -82,7 +82,43 @@ export default function BookingsPaymentsPage() {
           throw new Error("Failed to fetch bookings");
         }
         const data = await response.json();
-        setBookings(data);
+        const normalized: Booking[] = (Array.isArray(data) ? data : []).map(
+          (item: {
+            _id?: string;
+            id?: string;
+            cuddlerName?: string;
+            professionalName?: string;
+            clientName?: string;
+            user?: { name?: string };
+            date?: string;
+            time?: string;
+            startTime?: string;
+            status?: string;
+          }) => ({
+            _id: item._id || item.id || "",
+            cuddlerName:
+              item.cuddlerName ||
+              item.professionalName ||
+              "Unknown Professional",
+            clientName:
+              item.clientName || item.user?.name || "Unknown Client",
+            date:
+              item.date ||
+              (item.startTime
+                ? new Date(item.startTime).toLocaleDateString()
+                : ""),
+            time:
+              item.time ||
+              (item.startTime
+                ? new Date(item.startTime).toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })
+                : ""),
+            status: item.status || "upcoming",
+          })
+        );
+        setBookings(normalized);
       } catch (error) {
         console.error("Error fetching bookings:", error);
         toast.error("Failed to fetch bookings");
@@ -97,9 +133,13 @@ export default function BookingsPaymentsPage() {
 
   const filteredBookings = bookings.filter(
     (booking) =>
-      (booking.cuddlerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        booking.clientName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        booking.date.includes(searchTerm)) &&
+      ((booking.cuddlerName ?? "")
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase()) ||
+        (booking.clientName ?? "")
+          .toLowerCase()
+          .includes(searchTerm.toLowerCase()) ||
+        (booking.date ?? "").includes(searchTerm)) &&
       (statusFilter === "all" || booking.status === statusFilter)
   );
 
@@ -159,6 +199,10 @@ export default function BookingsPaymentsPage() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Statuses</SelectItem>
+            <SelectItem value="upcoming">Upcoming</SelectItem>
+            <SelectItem value="completed">Completed</SelectItem>
+            <SelectItem value="cancelled">Cancelled</SelectItem>
+            <SelectItem value="disputed">Disputed</SelectItem>
             <SelectItem value="booked">Booked</SelectItem>
             <SelectItem value="canceled">Canceled</SelectItem>
             <SelectItem value="no-show">No-Show</SelectItem>
@@ -197,12 +241,12 @@ export default function BookingsPaymentsPage() {
                       <div className="flex items-center gap-4">
                         <Avatar className="h-10 w-10 border-2 border-white">
                           <AvatarImage
-                            src="/assets/images/avatar-placeholder.png"
+                            src="/avatar-placeholder.png"
                             alt={booking.cuddlerName}
                             className="object-cover"
                           />
                           <AvatarFallback className="bg-[#C4C4C4] text-black">
-                            {booking.cuddlerName[0]}
+                            {booking.cuddlerName?.[0] || "P"}
                           </AvatarFallback>
                         </Avatar>
                         <div>

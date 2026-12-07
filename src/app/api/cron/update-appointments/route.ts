@@ -3,13 +3,13 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { createConfirmation } from "@/lib/services/payments/confirmation.service";
+import { createConfirmation } from "@/modules/payments/services/confirmation.service";
 
 export async function GET(request: NextRequest) {
   // Verify the request is from authorized source
   const authHeader = request.headers.get("authorization");
   if (
-    process.env.CRON_SECRET &&
+    !process.env.CRON_SECRET ||
     authHeader !== `Bearer ${process.env.CRON_SECRET}`
   ) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -27,10 +27,11 @@ export async function GET(request: NextRequest) {
       `[CRON] Starting appointment status update at ${now.toISOString()}`
     );
 
-    // Get all upcoming appointments
+    // Get upcoming appointments that have reached their start time
     const upcomingAppointments = await prisma.appointment.findMany({
       where: {
         status: "upcoming",
+        startTime: { lte: now },
       },
       select: {
         id: true,
@@ -44,10 +45,11 @@ export async function GET(request: NextRequest) {
       `[CRON] Found ${upcomingAppointments.length} upcoming appointments`
     );
 
-    // Get all ongoing appointments to check if they should be completed
+    // Get ongoing appointments that have reached their end time
     const ongoingAppointments = await prisma.appointment.findMany({
       where: {
         status: "ongoing",
+        endTime: { lte: now },
       },
       select: {
         id: true,

@@ -33,8 +33,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import AppointmentCard from "@/components/AppointmentCard";
-import ProposalCard from "@/components/ProposalCard";
+import AppointmentCard from "@/modules/appointments/components/AppointmentCard";
+import ProposalCard from "@/modules/messaging/components/ProposalCard";
 import {
   Dialog,
   DialogContent,
@@ -50,7 +50,7 @@ import {
 import { format, parse, startOfWeek, getDay } from "date-fns";
 import { enUS } from "date-fns/locale/en-US";
 import "react-big-calendar/lib/css/react-big-calendar.css";
-import SyncAllCalendarButton from "@/components/SyncAllCalendarButton";
+import SyncAllCalendarButton from "@/modules/appointments/components/SyncAllCalendarButton";
 
 // Types
 interface Appointment {

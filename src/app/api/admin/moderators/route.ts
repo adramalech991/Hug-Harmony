@@ -2,8 +2,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import prisma from "@/lib/prisma";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/modules/auth/lib/auth";
 import { z } from "zod";
+import { hashPassword } from "@/modules/auth/lib/password";
 
 const moderatorSchema = z.object({
     username: z.string().min(3).max(20),
@@ -70,11 +71,13 @@ export async function POST(request: NextRequest) {
         const body = await request.json();
         const validatedData = moderatorSchema.parse(body);
 
+        const normalizedEmail = validatedData.email.trim().toLowerCase();
+
         // Check if user already exists
         const existingUser = await prisma.user.findFirst({
             where: {
                 OR: [
-                    { email: validatedData.email },
+                    { email: normalizedEmail },
                     { usernameLower: validatedData.username.toLowerCase() },
                 ],
             },
@@ -87,12 +90,14 @@ export async function POST(request: NextRequest) {
             );
         }
 
+        const hashedPassword = await hashPassword(validatedData.password);
+
         const moderator = await prisma.user.create({
             data: {
-                email: validatedData.email,
+                email: normalizedEmail,
                 username: validatedData.username,
                 usernameLower: validatedData.username.toLowerCase(),
-                password: validatedData.password, // Plain text as per project preference (Warning: Use hashing in production)
+                password: hashedPassword,
                 isModerator: true,
                 isAdmin: false,
                 emailVerified: true,

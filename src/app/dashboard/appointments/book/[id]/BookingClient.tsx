@@ -22,8 +22,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { createBooking } from "@/actions/appointments/booking";
-import { calculateTravelCost } from "@/actions/appointments/travel";
+import { createBooking } from "@/modules/appointments/actions/booking";
+import { calculateTravelCost } from "@/modules/appointments/actions/travel";
 import { motion } from "framer-motion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";

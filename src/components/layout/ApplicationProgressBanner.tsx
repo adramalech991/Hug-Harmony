@@ -11,7 +11,7 @@ import { X, ArrowRight } from "lucide-react";
 import {
   BANNER_CONFIG,
   isApplicationInProgress,
-} from "@/lib/constants/application-status";
+} from "@/modules/professionals/constants/application-status";
 
 const variantStyles = {
   default: {

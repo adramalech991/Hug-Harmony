@@ -41,8 +41,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import { useWebSocket } from "@/hooks/useWebSocket";
-import { getNotifications, markNotificationsAsRead, markNotificationAsRead } from "@/actions/notifications";
-import { Notification } from "@/lib/websocket/types";
+import { getNotifications, markNotificationsAsRead, markNotificationAsRead } from "@/modules/notifications/actions";
+import { Notification } from "@/modules/messaging/types/websocket";
 
 const containerVariants = {
   hidden: { opacity: 0, y: 20 },

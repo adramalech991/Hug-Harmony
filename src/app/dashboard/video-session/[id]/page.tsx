@@ -16,7 +16,7 @@ import {
   AlertCircle,
   RefreshCw,
 } from "lucide-react";
-import VideoSession from "@/components/VideoSession";
+import VideoSession from "@/modules/video/components/VideoSession";
 import { format } from "date-fns";
 import { toast } from "sonner";
 

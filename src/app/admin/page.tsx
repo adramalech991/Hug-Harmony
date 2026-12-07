@@ -37,8 +37,8 @@ export default function AdminLoginPage() {
       }
 
       const check = await fetch("/api/auth/check-admin", {
-        method: "POST",
-        body: JSON.stringify({ email: identifier.trim().toLowerCase() }),
+        method: "GET",
+        credentials: "include",
       });
       const data = await check.json();
 

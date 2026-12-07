@@ -2,12 +2,12 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/modules/auth/lib/auth";
 import {
   getCurrentCycleInfo,
   getCyclesForProfessional,
   getCycleCountForProfessional,
-} from "@/lib/services/payments";
+} from "@/modules/payments/services";
 import prisma from "@/lib/prisma";
 import { z } from "zod";
 

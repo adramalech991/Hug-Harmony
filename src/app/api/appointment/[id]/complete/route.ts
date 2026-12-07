@@ -2,9 +2,9 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/modules/auth/lib/auth";
 import prisma from "@/lib/prisma";
-import { createConfirmation } from "@/lib/services/payments";
+import { createConfirmation } from "@/modules/payments/services";
 
 /**
  * This endpoint is called when an appointment is marked as completed

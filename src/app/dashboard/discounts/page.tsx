@@ -50,7 +50,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { redirect, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 
 interface Discount {
@@ -86,8 +86,10 @@ type SortOption = "newest" | "oldest" | "highestDiscount" | "lowestDiscount";
 
 function DiscountsContent() {
   const { status } = useSession();
+  const router = useRouter();
   const searchParams = useSearchParams();
-  const professionalId = searchParams.get("professionalId");
+  const queryProfessionalId = searchParams.get("professionalId");
+  const [professionalId, setProfessionalId] = useState<string | null>(null);
 
   const [discounts, setDiscounts] = useState<Discount[]>([]);
   const [loading, setLoading] = useState(true);
@@ -167,43 +169,57 @@ function DiscountsContent() {
   );
 
   useEffect(() => {
+    if (status === "loading") return;
+
     if (status === "unauthenticated") {
-      redirect("/login");
+      router.push("/login");
+      return;
     }
 
     const fetchProfessionalData = async () => {
-      if (!professionalId) {
-        toast.error("You are not an approved professional.");
-        redirect("/dashboard");
-      }
-
       try {
-        const res = await fetch("/api/users/me", { credentials: "include" });
-        if (!res.ok) {
-          if (res.status === 401) redirect("/login");
-          throw new Error("Failed to fetch user data");
+        const res = await fetch("/api/professionals/application?me=true", {
+          cache: "no-store",
+          credentials: "include",
+        });
+
+        if (res.status === 401) {
+          router.push("/login");
+          return;
         }
 
-        const userData = await res.json();
-        const application = userData.professionalApplication;
+        if (!res.ok) {
+          throw new Error("Failed to fetch professional status");
+        }
+
+        const data = await res.json();
 
         if (
-          application?.status !== "APPROVED" ||
-          application?.professionalId !== professionalId
+          data.status !== "APPROVED" ||
+          !data.professionalId ||
+          (queryProfessionalId && queryProfessionalId !== data.professionalId)
         ) {
           toast.error("You are not an approved professional.");
-          redirect("/dashboard");
+          router.push("/dashboard");
+          return;
         }
+
+        setProfessionalId(data.professionalId);
       } catch (error) {
         console.error("Error fetching professional data:", error);
         toast.error("Failed to verify professional status");
-        redirect("/dashboard");
+        router.push("/dashboard");
       }
     };
 
     fetchProfessionalData();
-    fetchDiscounts();
-  }, [professionalId, status, fetchDiscounts]);
+  }, [queryProfessionalId, status, router]);
+
+  useEffect(() => {
+    if (professionalId) {
+      fetchDiscounts();
+    }
+  }, [professionalId, fetchDiscounts]);
 
   // Filter and sort discounts
   const filteredDiscounts = useMemo(() => {

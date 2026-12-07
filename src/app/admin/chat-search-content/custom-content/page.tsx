@@ -1,5 +1,5 @@
-import { getInfoContent } from "@/actions/admin/help-center";
-import InfoContentManager from "@/components/admin/InfoContentManager";
+import { getInfoContent } from "@/modules/admin/actions/help-center";
+import InfoContentManager from "@/modules/admin/components/InfoContentManager";
 import Link from "next/link";
 import { LayoutDashboard, FileText, ArrowLeft } from "lucide-react";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";

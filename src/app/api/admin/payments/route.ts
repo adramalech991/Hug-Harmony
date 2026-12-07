@@ -2,7 +2,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/modules/auth/lib/auth";
 import {
   getAllCyclesWithStats,
   getDisputedConfirmations,
@@ -10,9 +10,9 @@ import {
   getCycleWithStats,
   getBlockedProfessionals,
   getConfirmationStatsForCycle,
-} from "@/lib/services/payments";
-import { getHistoricalStats } from "@/lib/services/payments/historicalStats";
-import { CycleStatus } from "@/types/payments";
+} from "@/modules/payments/services";
+import { getHistoricalStats } from "@/modules/payments/services/historicalStats";
+import { CycleStatus } from "@/modules/payments/types/payments";
 import { z } from "zod";
 
 const querySchema = z.object({

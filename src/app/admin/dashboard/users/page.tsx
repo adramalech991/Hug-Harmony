@@ -56,7 +56,7 @@ import {
   AreaChart,
   Area,
 } from "recharts";
-import { InteractiveUSMap } from "@/components/admin/common/InteractiveUSMap";
+import { InteractiveUSMap } from "@/modules/admin/components/common/InteractiveUSMap";
 import { US_STATES } from "@/lib/constants/us-states";
 
 interface User {

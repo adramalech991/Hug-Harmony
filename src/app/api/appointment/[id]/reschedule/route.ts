@@ -3,10 +3,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import prisma from "@/lib/prisma";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/modules/auth/lib/auth";
 import { z } from "zod";
 import { format } from "date-fns";
-import { createAppointmentSystemMessage } from "@/lib/services/appointment-messages";
+import { createAppointmentSystemMessage } from "@/modules/appointments/services/appointment-messages";
 
 const schema = z.object({
   startTime: z.string().datetime(),

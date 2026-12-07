@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { useDashboardData } from "@/hooks/dashboard/useDashboardData";
+import { useDashboardData } from "@/modules/dashboard/hooks/useDashboardData";
 import {
   DashboardSkeleton,
   WelcomeHero,
@@ -13,9 +13,9 @@ import {
   RecentMessages,
   AppointmentsSection,
   QuickActions,
-} from "@/components/dashboard";
-import WarningBanner from "@/components/dashboard/WarningBanner";
-import HowDidYouHearDialog from "@/components/dashboard/HowDidYouHearDialog";
+} from "@/modules/dashboard/components";
+import WarningBanner from "@/modules/dashboard/components/WarningBanner";
+import HowDidYouHearDialog from "@/modules/dashboard/components/HowDidYouHearDialog";
 import { toast } from "sonner";
 
 const containerVariants = {

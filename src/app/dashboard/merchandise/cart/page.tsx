@@ -14,9 +14,9 @@ import {
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
-import { useCart } from "@/hooks/useCart";
+import { useCart } from "@/modules/merchandise/hooks/useCart";
 import { toast } from "sonner";
-import CartItem from "@/components/merchandise/CartItem";
+import CartItem from "@/modules/merchandise/components/CartItem";
 
 const containerVariants = {
   hidden: { opacity: 0, y: 20 },

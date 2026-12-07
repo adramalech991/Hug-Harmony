@@ -39,8 +39,8 @@ import Link from "next/link";
 import { useState, useCallback, useEffect } from "react";
 import { toast } from "sonner";
 import { useSession } from "next-auth/react";
-import UserPhotoGallery from "@/components/admin/UserPhotoGallery";
-import CompleteUserInfo from "@/components/admin/CompleteUserInfo";
+import UserPhotoGallery from "@/modules/admin/components/UserPhotoGallery";
+import CompleteUserInfo from "@/modules/admin/components/CompleteUserInfo";
 
 interface User {
   id: string;

@@ -2,14 +2,15 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { registerApiSchema, RESERVED_USERNAMES } from "@/lib/validations/auth";
+import { registerApiSchema, RESERVED_USERNAMES } from "@/modules/auth/validations/auth";
 import { sendVerificationEmail } from "@/lib/services/email";
-import { createVerificationToken } from "@/lib/services/verification-token";
+import { createVerificationToken } from "@/modules/auth/services/verification-token";
 import {
   generateUsernameCandidates,
   filterAvailableUsernames,
-} from "@/lib/services/username";
+} from "@/modules/auth/services/username";
 import { checkRateLimit, getClientIp } from "@/lib/services/rate-limit";
+import { hashPassword } from "@/modules/auth/lib/password";
 
 export async function POST(request: NextRequest) {
   try {
@@ -81,6 +82,7 @@ export async function POST(request: NextRequest) {
     }
 
     const lower = username.toLowerCase();
+    const normalizedEmail = email.trim().toLowerCase();
 
     // Check reserved usernames
     if (RESERVED_USERNAMES.has(lower)) {
@@ -101,7 +103,7 @@ export async function POST(request: NextRequest) {
 
     // Check for existing email, username, and phone number in parallel
     const [existingEmail, existingUsername, existingPhone] = await Promise.all([
-      prisma.user.findUnique({ where: { email } }),
+      prisma.user.findUnique({ where: { email: normalizedEmail } }),
       prisma.user.findFirst({
         where: { usernameLower: lower },
         select: { id: true },
@@ -146,11 +148,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Create user (no password hashing as requested)
+    const hashedPassword = await hashPassword(password);
+    const skipEmailVerification =
+      process.env.SKIP_EMAIL_VERIFICATION === "true" ||
+      process.env.NEXT_PUBLIC_SKIP_EMAIL_VERIFICATION === "true";
+
     const user = await prisma.user.create({
       data: {
-        email,
-        password, // Plain text as requested
+        email: normalizedEmail,
+        password: hashedPassword,
         username,
         usernameLower: lower,
         name: [firstName, lastName].filter(Boolean).join(" ").trim() || username,
@@ -162,26 +168,30 @@ export async function POST(request: NextRequest) {
         timezone: parsed.data.timezone || "UTC", // Default to UTC if not provided
         heardFrom,
         heardFromOther: heardFrom === "Other" ? heardFromOther?.trim() : null,
-        emailVerified: false,
+        emailVerified: skipEmailVerification,
+        ...(skipEmailVerification ? { emailVerifiedAt: new Date() } : {}),
         primaryAuthMethod: "credentials",
       },
     });
 
-    // Create verification token and send email
-    try {
-      const { token } = await createVerificationToken(user.id);
-      await sendVerificationEmail(email, token, firstName || username);
-    } catch (emailError) {
-      console.error("Failed to send verification email:", emailError);
-      // Don't fail registration if email fails - user can resend
+    // Create verification token and send email when verification is active
+    if (!skipEmailVerification) {
+      try {
+        const { token } = await createVerificationToken(user.id);
+        await sendVerificationEmail(normalizedEmail, token, firstName || username);
+      } catch (emailError) {
+        console.error("Failed to send verification email:", emailError);
+        // Don't fail registration if email fails - user can resend
+      }
     }
 
     return NextResponse.json(
       {
-        message:
-          "Registration successful. Please check your email to verify your account.",
+        message: skipEmailVerification
+          ? "Registration successful! You can now log in."
+          : "Registration successful. Please check your email to verify your account.",
         userId: user.id,
-        requiresVerification: true,
+        requiresVerification: !skipEmailVerification,
       },
       { status: 201 }
     );

@@ -1,4 +1,4 @@
-import ConversationsList from "@/components/chat/ConversationList";
+import ConversationsList from "@/modules/messaging/components/ConversationList";
 import React from "react";
 
 const messageList = () => {

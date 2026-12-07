@@ -1,8 +1,18 @@
 import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/modules/auth/lib/auth";
 import prisma from "@/lib/prisma";
 
 export async function GET() {
   try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    if (!session.user.isAdmin) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
     const logs = await prisma.securityLog.findMany({
       include: {
         user: {
@@ -10,6 +20,7 @@ export async function GET() {
         },
       },
       orderBy: { timestamp: "desc" },
+      take: 500,
     });
     return NextResponse.json(logs);
   } catch (error) {
@@ -23,6 +34,14 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    if (!session.user.isAdmin) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
     const { userId, eventType, ipAddress, details } = await request.json();
     if (!eventType || !details) {
       return NextResponse.json(

@@ -5,7 +5,7 @@
 import { toast } from "sonner";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { registerAction } from "@/actions/auth/register";
+import { registerAction } from "@/modules/auth/actions/register";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -33,9 +33,9 @@ import Link from "next/link";
 import { Eye, EyeOff, MapPin } from "lucide-react";
 import register from "../../../public/register.webp";
 import logo from "../../../public/hh-logo.png";
-import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
-import { AppleSignInButton } from "@/components/auth/apple-sign-in-button";
-import { FacebookSignInButton } from "@/components/auth/facebook-sign-in-button";
+import { GoogleSignInButton } from "@/modules/auth/components/google-sign-in-button";
+import { AppleSignInButton } from "@/modules/auth/components/apple-sign-in-button";
+import { FacebookSignInButton } from "@/modules/auth/components/facebook-sign-in-button";
 import PhoneInput from "react-phone-number-input/react-hook-form";
 import "react-phone-number-input/style.css";
 import {
@@ -43,9 +43,9 @@ import {
   usernameSchema,
   hearOptions,
   type RegisterInput,
-} from "@/lib/validations/auth";
-import { LocationAutocomplete } from "@/components/edit-profile/LocationAutocomplete";
-import { useLocationSearch } from "@/hooks/edit-profile/useLocationSearch";
+} from "@/modules/auth/validations/auth";
+import { LocationAutocomplete } from "@/modules/profile/components/edit/LocationAutocomplete";
+import { useLocationSearch } from "@/modules/profile/hooks/useLocationSearch";
 
 type UsernameStatus = "idle" | "checking" | "available" | "unavailable";
 
@@ -196,11 +196,15 @@ export default function RegisterPage() {
           throw new Error(result.error || "Registration failed");
         }
 
-        toast.success(result.message || "Account created! Please check your email to verify your account.");
-
-        router.push(
-          `/verification-pending?email=${encodeURIComponent(values.email)}`
-        );
+        if (result.requiresVerification === false) {
+          toast.success(result.message || "Account created! You can now log in.");
+          router.push("/login");
+        } else {
+          toast.success(result.message || "Account created! Please check your email to verify your account.");
+          router.push(
+            `/verification-pending?email=${encodeURIComponent(values.email)}`
+          );
+        }
     } catch (error: unknown) {
       const msg =
         error instanceof Error ? error.message : "Registration failed";

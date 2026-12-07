@@ -698,15 +698,20 @@ export default function AdminMessagingPage() {
                               </div>
 
                               {/* Message Content */}
-                              <p
-                                className="text-sm text-gray-700 dark:text-gray-300 line-clamp-2"
-                                dangerouslySetInnerHTML={{
-                                  __html: result.highlightedText.replace(
-                                    /\*\*(.*?)\*\*/g,
-                                    '<mark class="bg-yellow-200 dark:bg-yellow-900 px-0.5 rounded">$1</mark>'
-                                  ),
-                                }}
-                              />
+                              <p className="text-sm text-gray-700 dark:text-gray-300 line-clamp-2">
+                                {result.highlightedText.split(/(\*\*.*?\*\*)/g).map((part, idx) =>
+                                  part.startsWith("**") && part.endsWith("**") && part.length > 4 ? (
+                                    <mark
+                                      key={idx}
+                                      className="bg-yellow-200 dark:bg-yellow-900 px-0.5 rounded"
+                                    >
+                                      {part.slice(2, -2)}
+                                    </mark>
+                                  ) : (
+                                    <span key={idx}>{part}</span>
+                                  )
+                                )}
+                              </p>
 
                               {/* Meta */}
                               <p className="text-xs text-[#C4C4C4] mt-1">

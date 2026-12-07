@@ -55,8 +55,8 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import { useDebounce } from "@/hooks/useDebounce";
 import { formatDistanceToNow, format } from "date-fns";
-import MessageBubble from "@/components/chat/MessageBubble";
-import type { ChatMessage, TravelCalculation } from "@/types/chat";
+import MessageBubble from "@/modules/messaging/components/MessageBubble";
+import type { ChatMessage, TravelCalculation } from "@/modules/messaging/types/chat";
 
 interface ConversationUser {
   id: string;

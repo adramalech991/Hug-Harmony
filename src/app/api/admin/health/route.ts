@@ -2,9 +2,9 @@
 
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/modules/auth/lib/auth";
 import prisma from "@/lib/prisma";
-import type { HealthOverview, WebPerformanceMetrics } from "@/types/health";
+import type { HealthOverview, WebPerformanceMetrics } from "@/modules/admin/types/health";
 
 export async function GET() {
     try {

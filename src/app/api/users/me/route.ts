@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import prisma from "@/lib/prisma";
-import { authOptions } from "@/lib/auth"; // adjust import if needed
+import { authOptions } from "@/modules/auth/lib/auth"; // adjust import if needed
 
 export async function GET() {
   const session = await getServerSession(authOptions);

@@ -2,9 +2,9 @@ import { NextResponse, NextRequest } from "next/server";
 import { Prisma } from "@prisma/client";
 import { getServerSession } from "next-auth";
 import prisma from "@/lib/prisma";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/modules/auth/lib/auth";
 import { z } from "zod";
-import { createAppointmentSystemMessage } from "@/lib/services/appointment-messages";
+import { createAppointmentSystemMessage } from "@/modules/appointments/services/appointment-messages";
 
 const disputeActionSchema = z.object({
   action: z.enum(["confirm_cancel", "deny"]),

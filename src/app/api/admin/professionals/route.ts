@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/modules/auth/lib/auth";
 import { US_STATES, extractStateFromLocation, findState } from "@/lib/constants/us-states";
 import { getStateForCity } from "@/lib/constants/us-cities";
 
@@ -651,7 +651,5 @@ export async function GET(req: NextRequest) {
       { error: "Internal server error" },
       { status: 500 },
     );
-  } finally {
-    await prisma.$disconnect();
   }
 }

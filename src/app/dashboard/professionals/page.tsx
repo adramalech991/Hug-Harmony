@@ -1,6 +1,6 @@
-import { auth } from "@/lib/session";
-import { getProfessionals, getUniqueLocations } from "@/lib/services/professionals";
-import ProfessionalPageContent from "@/components/professionals/ProfessionalPageContent";
+import { auth } from "@/modules/auth/lib/session";
+import { getProfessionals, getUniqueLocations } from "@/modules/professionals/services/professionals";
+import ProfessionalPageContent from "@/modules/professionals/components/ProfessionalPageContent";
 
 export default async function ProfessionalsPage({
   searchParams,

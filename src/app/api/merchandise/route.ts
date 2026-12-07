@@ -2,7 +2,17 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/modules/auth/lib/auth";
+import { z } from "zod";
+
+const createMerchandiseSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  description: z.string().max(2000).nullish(),
+  price: z.number().finite().min(0),
+  image: z.string().url().nullish(),
+  stock: z.number().int().min(0).default(0),
+  isActive: z.boolean().optional(),
+});
 
 export async function GET(req: Request) {
   try {
@@ -43,8 +53,16 @@ export async function POST(req: Request) {
       );
     }
 
-    const data = await req.json();
-    const item = await prisma.merchandise.create({ data });
+    const body = await req.json();
+    const parsed = createMerchandiseSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid merchandise data", details: parsed.error.format() },
+        { status: 400 }
+      );
+    }
+
+    const item = await prisma.merchandise.create({ data: parsed.data });
 
     return NextResponse.json(item, { status: 201 });
   } catch (error) {

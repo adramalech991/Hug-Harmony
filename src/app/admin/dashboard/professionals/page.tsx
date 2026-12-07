@@ -59,8 +59,8 @@ import {
   MultiDateTimeDialog,
   DateTimeSelection,
   defaultDateTimeSelection,
-} from "@/components/professionals/MultiDateTimeDialog";
-import { InteractiveUSMap } from "@/components/admin/common/InteractiveUSMap";
+} from "@/modules/professionals/components/MultiDateTimeDialog";
+import { InteractiveUSMap } from "@/modules/admin/components/common/InteractiveUSMap";
 import { US_STATES } from "@/lib/constants/us-states";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";

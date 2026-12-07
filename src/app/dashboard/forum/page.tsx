@@ -247,7 +247,7 @@ export default function ForumPage() {
           ...newPost,
           user: {
             name: user!.name,
-            avatar: user!.profileImage || "/register.jpg",
+            avatar: user!.profileImage || "/avatar-placeholder.png",
           },
         }),
       });

@@ -21,12 +21,12 @@ import { Card } from "@/components/ui/card";
 import Image from "next/image";
 import login from "../../../public/login.webp";
 import logo from "../../../public/hh-logo.png";
-import ResetPasswordModal from "@/components/auth/reset-password-modal";
-import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
-import { AppleSignInButton } from "@/components/auth/apple-sign-in-button";
-import { FacebookSignInButton } from "@/components/auth/facebook-sign-in-button";
+import ResetPasswordModal from "@/modules/auth/components/reset-password-modal";
+import { GoogleSignInButton } from "@/modules/auth/components/google-sign-in-button";
+import { AppleSignInButton } from "@/modules/auth/components/apple-sign-in-button";
+import { FacebookSignInButton } from "@/modules/auth/components/facebook-sign-in-button";
 import { Eye, EyeOff } from "lucide-react";
-import { loginSchema, type LoginInput } from "@/lib/validations/auth";
+import { loginSchema, type LoginInput } from "@/modules/auth/validations/auth";
 
 export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
@@ -40,26 +40,6 @@ export default function LoginPage() {
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "" },
   });
-
-  const logSecurityEvent = async (
-    eventType: string,
-    details: string,
-    userId?: string
-  ) => {
-    try {
-      const ip = await fetch("https://api.ipify.org?format=json")
-        .then((r) => r.json())
-        .then((d) => d.ip)
-        .catch(() => null);
-      await fetch("/api/reports/security-logs", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, eventType, ipAddress: ip, details }),
-      });
-    } catch (e) {
-      console.error("Failed to log security event:", e);
-    }
-  };
 
   const captureLocation = async (): Promise<{ lat?: number; lng?: number; name?: string } | null> => {
     return new Promise((resolve) => {
@@ -110,12 +90,9 @@ export default function LoginPage() {
       });
 
       if (result?.error) {
-        await logSecurityEvent("login_attempt", `Failed: ${result.error}`);
         toast.error(result.error);
         setError(result.error);
       } else {
-        await logSecurityEvent("login_attempt", "Success");
-
         // Capture location after successful login
         const locationData = await captureLocation();
         if (locationData) {
@@ -128,7 +105,6 @@ export default function LoginPage() {
       }
     } catch (e) {
       console.error("Login error:", e);
-      await logSecurityEvent("login_attempt", "Unexpected error");
       toast.error("An unexpected error occurred");
       setError("An unexpected error occurred");
     } finally {

@@ -2,7 +2,7 @@
 
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/modules/auth/lib/auth";
 import {
   getCurrentCycleInfo,
   getCurrentCycleEarningsSummary,
@@ -14,8 +14,8 @@ import {
   getPaymentMethodStatus,
   getPendingFeeTotal,
   getFeeChargesForProfessional,
-} from "@/lib/services/payments";
-import { shouldShowMonthlyView } from "@/lib/services/payments/helpers";
+} from "@/modules/payments/services";
+import { shouldShowMonthlyView } from "@/modules/payments/services/helpers";
 import prisma from "@/lib/prisma";
 
 export async function GET() {

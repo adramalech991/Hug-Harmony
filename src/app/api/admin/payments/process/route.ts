@@ -2,7 +2,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/modules/auth/lib/auth";
 import {
   getCyclesReadyForAutoConfirm,
   getCyclesReadyForFeeCollection,
@@ -11,7 +11,7 @@ import {
   retryFailedFeeCharges,
   runAutoConfirmTask,
   runFeeCollectionTask,
-} from "@/lib/services/payments";
+} from "@/modules/payments/services";
 import { z } from "zod";
 
 const processSchema = z.object({

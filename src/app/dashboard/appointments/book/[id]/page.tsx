@@ -1,4 +1,4 @@
-import { requireAuth } from "@/lib/session";
+import { requireAuth } from "@/modules/auth/lib/session";
 import prisma from "@/lib/prisma";
 import BookingClient from "./BookingClient";
 import { notFound } from "next/navigation";

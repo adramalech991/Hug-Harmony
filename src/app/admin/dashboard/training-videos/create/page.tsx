@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { createTrainingVideo } from "@/actions/admin/training-videos";
+import { createTrainingVideo } from "@/modules/admin/actions/training-videos";
 import { upload } from '@vercel/blob/client';
 import { useState, useRef, useCallback } from "react";
 import { Progress } from "@/components/ui/progress";
@@ -234,22 +234,16 @@ export default function CreateTrainingVideoPage() {
         videoUrl = uploadedUrl;
       }
 
-      const res = await fetch("/api/trainingvideos", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: form.name.trim(),
-          url: videoUrl,
-          durationSec,
-          isActive: form.isActive,
-          isProOnboarding: form.isProOnboarding,
-        }),
-        credentials: "include",
+      const res = await createTrainingVideo({
+        name: form.name.trim(),
+        url: videoUrl,
+        durationSec: durationSec ?? null,
+        isActive: form.isActive,
+        isProOnboarding: form.isProOnboarding,
       });
 
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || "Failed to save");
+      if (!res.success) {
+        throw new Error(res.error || "Failed to save");
       }
 
       toast.success("Training video created successfully!");

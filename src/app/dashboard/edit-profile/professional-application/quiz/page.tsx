@@ -12,8 +12,8 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import QuizComponent from "@/components/training/QuizComponent";
-import { getQuizQuestions, submitQuizAnswers } from "@/actions/onboarding/quiz";
+import QuizComponent from "@/modules/training/components/QuizComponent";
+import { getQuizQuestions, submitQuizAnswers } from "@/modules/professionals/actions/quiz";
 
 interface Question {
   id: string;

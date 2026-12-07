@@ -2,8 +2,8 @@
 
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import type { VendorMetricsData, VendorMetric } from "@/types/health";
+import { authOptions } from "@/modules/auth/lib/auth";
+import type { VendorMetricsData, VendorMetric } from "@/modules/admin/types/health";
 
 // In production, implement actual health checks for each vendor
 async function checkVendorHealth(vendorName: string): Promise<VendorMetric> {

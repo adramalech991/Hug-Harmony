@@ -1,7 +1,17 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/modules/auth/lib/auth";
+import { z } from "zod";
+
+const updateMerchandiseSchema = z.object({
+  name: z.string().trim().min(1).max(200).optional(),
+  description: z.string().max(2000).nullish(),
+  price: z.number().finite().min(0).optional(),
+  image: z.string().url().nullish(),
+  stock: z.number().int().min(0).optional(),
+  isActive: z.boolean().optional(),
+});
 
 export async function GET(
   _: Request,
@@ -44,11 +54,18 @@ export async function PATCH(
 
     const resolvedParams = await params;
     const id = resolvedParams.id;
-    const data = await req.json();
+    const body = await req.json();
+    const parsed = updateMerchandiseSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid merchandise data", details: parsed.error.format() },
+        { status: 400 }
+      );
+    }
 
     const item = await prisma.merchandise.update({
       where: { id },
-      data,
+      data: parsed.data,
     });
 
     return NextResponse.json(item);

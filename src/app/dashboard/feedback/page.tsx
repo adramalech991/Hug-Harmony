@@ -60,7 +60,7 @@ import {
   STATUS_COLORS,
   FeedbackCategory,
   OperationStatus,
-} from "@/types/operations";
+} from "@/modules/admin/types/operations";
 
 // Animation variants
 const containerVariants = {

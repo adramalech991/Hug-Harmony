@@ -108,6 +108,12 @@ model User {
   notificationsReceived     Notification[]            @relation("UserNotifications")
   notificationsSent         Notification[]            @relation("SentNotifications")
   pushSubscriptions         PushSubscription[]
+
+  @@index([googleId])
+  @@index([appleId])
+  @@index([facebookId])
+  @@index([phoneNumber])
+  @@index([status])
 }
 
 model PasswordResetToken {
@@ -144,6 +150,10 @@ model Appointment {
   confirmation AppointmentConfirmation?
   earning      Earning?
 
+  @@index([status, startTime])
+  @@index([status, endTime])
+  @@index([userId])
+
   @@index([professionalId, startTime, endTime])
 }
 
@@ -158,6 +168,11 @@ model Conversation {
   messages  Message[]  @relation("ConversationMessages")
   readBy    Json?
   Proposal  Proposal[] @relation
+
+  @@index([userId1])
+  @@index([userId2])
+  @@index([userId1, userId2])
+  @@index([updatedAt])
 }
 
 model Professional {
@@ -435,6 +450,10 @@ model Message {
   conversation         Conversation       @relation("ConversationMessages", fields: [conversationId], references: [id], onDelete: Cascade)
   proposal             Proposal?          @relation(fields: [proposalId], references: [id], onDelete: SetNull)
   travelCalculation    TravelCalculation? @relation(fields: [travelCalculationId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId, createdAt])
+  @@index([senderId])
+  @@index([recipientId])
 }
 
 model TravelCalculation {
@@ -477,6 +496,9 @@ model Review {
   createdAt      DateTime     @default(now())
   professional   Professional @relation("ProfessionalReviews", fields: [professionalId], references: [id], onDelete: Cascade)
   reviewer       User         @relation("UserReviews", fields: [reviewerId], references: [id], onDelete: Cascade)
+
+  @@index([professionalId])
+  @@index([reviewerId])
 }
 
 model Discount {
@@ -634,6 +656,9 @@ model Order {
   user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   items       OrderItem[]
   payment     Payment?    @relation("OrderPayment")
+
+  @@index([userId, createdAt])
+  @@index([status])
 }
 
 model OrderItem {

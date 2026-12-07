@@ -2,9 +2,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import prisma from "@/lib/prisma";
-import { authOptions } from "@/lib/auth";
-import { createAppointmentSystemMessage } from "@/lib/services/appointment-messages";
-import { createAppointmentNotification } from "@/lib/notifications";
+import { authOptions } from "@/modules/auth/lib/auth";
+import { createAppointmentSystemMessage } from "@/modules/appointments/services/appointment-messages";
+import { createAppointmentNotification } from "@/modules/notifications/lib/notifications";
 
 export async function POST(
     request: NextRequest,

@@ -20,9 +20,9 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
-import { useCart } from "@/hooks/useCart";
+import { useCart } from "@/modules/merchandise/hooks/useCart";
 import { toast } from "sonner";
-import CartDialog from "@/components/merchandise/CartDialog";
+import CartDialog from "@/modules/merchandise/components/CartDialog";
 
 interface Merch {
   id: string;

@@ -1,5 +1,5 @@
 // src/app/dashboard/profile/[id]/loading.tsx
-import ProfileSkeleton from "@/components/profile/ProfileSkeleton";
+import ProfileSkeleton from "@/modules/profile/components/view/ProfileSkeleton";
 
 export default function ProfileLoading() {
   return (

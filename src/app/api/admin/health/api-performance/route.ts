@@ -2,8 +2,8 @@
 
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import type { ApiPerformanceData, ApiMetric } from "@/types/health";
+import { authOptions } from "@/modules/auth/lib/auth";
+import type { ApiPerformanceData, ApiMetric } from "@/modules/admin/types/health";
 
 // In production, replace with actual monitoring data from tools like
 // DataDog, New Relic, or custom logging solutions

@@ -2,8 +2,8 @@
 
 "use client";
 import React from "react";
-import AdminSessionProvider from "@/components/admin/AdminSessionProvider";
-import AdminLayout from "@/components/admin/AdminLayout";
+import AdminSessionProvider from "@/modules/admin/components/AdminSessionProvider";
+import AdminLayout from "@/modules/admin/components/AdminLayout";
 
 export default function Layout({
   children,

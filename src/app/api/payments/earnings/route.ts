@@ -2,16 +2,16 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/modules/auth/lib/auth";
 import {
   getEarningsForProfessional,
   getCurrentCycleEarningsSummary,
   getLifetimeEarningsSummary,
   getWeeklyBreakdown,
   getMonthlyBreakdown,
-} from "@/lib/services/payments";
-import { EarningStatus } from "@/types/payments";
-import { getPreviousCycleDates } from "@/lib/utils/paymentCycle";
+} from "@/modules/payments/services";
+import { EarningStatus } from "@/modules/payments/types/payments";
+import { getPreviousCycleDates } from "@/modules/payments/utils/paymentCycle";
 import prisma from "@/lib/prisma";
 import { z } from "zod";
 

@@ -6,7 +6,8 @@ import crypto from "crypto";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { sendPasswordResetEmail } from "@/lib/services/email";
 import { checkRateLimit, getClientIp } from "@/lib/services/rate-limit";
-import { passwordSchema } from "@/lib/validations/auth";
+import { passwordSchema } from "@/modules/auth/validations/auth";
+import { hashPassword } from "@/modules/auth/lib/password";
 
 /* ---------- POST: request reset (email OR phone) ---------- */
 export async function POST(request: NextRequest) {
@@ -50,7 +51,7 @@ export async function POST(request: NextRequest) {
 
     if (email) {
       user = await prisma.user.findUnique({
-        where: { email },
+        where: { email: String(email).trim().toLowerCase() },
         select: {
           id: true,
           email: true,
@@ -163,12 +164,13 @@ export async function PUT(request: NextRequest) {
       );
     }
 
-    // Update password (plain text as requested - no hashing)
+    const hashedPassword = await hashPassword(password);
+
     await prisma.$transaction([
       prisma.user.update({
         where: { id: rec.userId },
         data: {
-          password,
+          password: hashedPassword,
           failedLoginAttempts: 0,
           lockedUntil: null,
         },

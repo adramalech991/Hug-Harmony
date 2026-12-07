@@ -5,12 +5,12 @@ import { UserProvider } from "@/hooks/useUserProfile";
 import ClientSessionProvider from "@/components/ClientSessionProvider";
 import Sidebar from "@/components/layout/Sidebar";
 import { LastOnlineUpdater } from "@/components/LastOnlineUpdater";
-import IncomingCallDialog from "@/components/IncomingCallDialog";
+import IncomingCallDialog from "@/modules/video/components/IncomingCallDialog";
 import ApplicationProgressBanner from "@/components/layout/ApplicationProgressBanner";
 import DashboardHeader from "@/components/layout/DashboardHeader";
-import { PendingConfirmationsBanner } from "@/components/dashboard/PendingConfirmationsBanner";
-import { CycleEarningsBanner } from "@/components/dashboard/CycleEarningsBanner";
-import HelpCenterWidget from "@/components/help-center/HelpCenterWidget";
+import { PendingConfirmationsBanner } from "@/modules/dashboard/components/PendingConfirmationsBanner";
+import { CycleEarningsBanner } from "@/modules/dashboard/components/CycleEarningsBanner";
+import HelpCenterWidget from "@/modules/help-center/components/HelpCenterWidget";
 
 export default function DashboardLayout({
   children,

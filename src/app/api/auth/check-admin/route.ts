@@ -1,15 +1,17 @@
 import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/modules/auth/lib/auth";
 import prisma from "@/lib/prisma";
 
-export async function POST(req: Request) {
+export async function GET() {
   try {
-    const { email } = await req.json();
-    if (!email) {
-      return NextResponse.json({ error: "Email is required" }, { status: 400 });
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const user = await prisma.user.findUnique({
-      where: { email },
+      where: { id: session.user.id },
       select: { isAdmin: true, isModerator: true },
     });
 
@@ -17,10 +19,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    return NextResponse.json({
-      isAdmin: user.isAdmin,
-      isModerator: user.isModerator
-    }, { status: 200 });
+    return NextResponse.json(
+      {
+        isAdmin: user.isAdmin,
+        isModerator: user.isModerator,
+      },
+      { status: 200 }
+    );
   } catch (error) {
     console.error("Error checking admin status:", error);
     return NextResponse.json(

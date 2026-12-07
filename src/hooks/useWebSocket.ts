@@ -3,10 +3,11 @@
 
 import { useEffect, useRef, useCallback, useState } from "react";
 import { useSession } from "next-auth/react";
-import { getPusherClient } from "@/lib/pusher";
+import { getPusherClient } from "@/lib/pusher-client";
+import type PusherClient from "pusher-js";
 import type { Channel, PresenceChannel } from "pusher-js";
-import { WSMessage, VideoCallSignal, Notification } from "@/lib/websocket/types";
-import type { ChatMessage } from "@/types/chat";
+import { WSMessage, VideoCallSignal, Notification } from "@/modules/messaging/types/websocket";
+import type { ChatMessage } from "@/modules/messaging/types/chat";
 
 interface UseWebSocketOptions {
   conversationId?: string;
@@ -63,11 +64,29 @@ interface UseWebSocketReturn {
   ) => void;
 }
 
+const channelRefCounts = new Map<string, number>();
+
+function retainChannel(pusher: PusherClient, channelName: string): Channel {
+  const current = channelRefCounts.get(channelName) || 0;
+  channelRefCounts.set(channelName, current + 1);
+  return pusher.channel(channelName) ?? pusher.subscribe(channelName);
+}
+
+function releaseChannel(pusher: PusherClient, channelName: string): void {
+  const next = (channelRefCounts.get(channelName) || 1) - 1;
+  if (next <= 0) {
+    channelRefCounts.delete(channelName);
+    pusher.unsubscribe(channelName);
+  } else {
+    channelRefCounts.set(channelName, next);
+  }
+}
+
 export function useWebSocket(
   options: UseWebSocketOptions = {}
 ): UseWebSocketReturn {
   const { data: session, status } = useSession();
-  
+
   const [isConnected, setIsConnected] = useState(false);
   const [connectionError, setConnectionError] = useState<string | null>(null);
 
@@ -91,112 +110,155 @@ export function useWebSocket(
     enabled = true,
   } = options;
 
-  // Initialize Pusher
+  const callbacksRef = useRef({
+    onMessage,
+    onNewMessage,
+    onEditMessage,
+    onDeleteMessage,
+    onTyping,
+    onNotification,
+    onVideoCallSignal,
+    onConnect,
+    onDisconnect,
+    onError,
+    onOnlineStatusChange,
+  });
+
+  callbacksRef.current = {
+    onMessage,
+    onNewMessage,
+    onEditMessage,
+    onDeleteMessage,
+    onTyping,
+    onNotification,
+    onVideoCallSignal,
+    onConnect,
+    onDisconnect,
+    onError,
+    onOnlineStatusChange,
+  };
+
   useEffect(() => {
     if (status !== "authenticated" || !enabled || !session?.user?.id) return;
 
-    // Use a custom auth endpoint for Pusher
     const pusher = getPusherClient();
     if (!pusher) return;
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (pusher.config as any).authEndpoint = "/api/pusher/auth";
-    
-    // Connect event
     const handleConnected = () => {
       setIsConnected(true);
       setConnectionError(null);
-      onConnect?.();
+      callbacksRef.current.onConnect?.();
     };
 
     const handleDisconnected = () => {
       setIsConnected(false);
-      onDisconnect?.();
+      callbacksRef.current.onDisconnect?.();
     };
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const handleError = (err: any) => {
       setConnectionError(err?.message || "Pusher error");
-      onError?.(err);
+      callbacksRef.current.onError?.(err);
     };
+
+    if (pusher.connection.state === "connected") {
+      setIsConnected(true);
+    }
 
     pusher.connection.bind("connected", handleConnected);
     pusher.connection.bind("disconnected", handleDisconnected);
     pusher.connection.bind("error", handleError);
 
-    // Subscribe to user private channel (for notifications and video calls)
     const privateChannelName = `private-user-${session.user.id}`;
-    const userChannel = pusher.subscribe(privateChannelName);
+    const userChannel = retainChannel(pusher, privateChannelName);
     userChannelRef.current = userChannel;
 
-    userChannel.bind("notification", (data: { type: string; notification: Notification }) => {
-      onNotification?.(data.notification);
-    });
+    const handleNotification = (data: { type: string; notification: Notification }) => {
+      callbacksRef.current.onNotification?.(data.notification);
+    };
 
-    userChannel.bind("videoCallSignal", (data: { videoSignal: VideoCallSignal }) => {
-      onVideoCallSignal?.(data.videoSignal);
-    });
+    const handleVideoSignal = (data: { videoSignal: VideoCallSignal }) => {
+      callbacksRef.current.onVideoCallSignal?.(data.videoSignal);
+    };
 
-    // Subscribe to conversation presence channel if we have a conversationId
+    userChannel.bind("notification", handleNotification);
+    userChannel.bind("videoCallSignal", handleVideoSignal);
+
+    let convChannelName: string | null = null;
+    let convChannel: PresenceChannel | null = null;
+    let handleNewMessage: ((data: { type: string; message: ChatMessage }) => void) | null = null;
+    let handleEditMessage: ((data: { messageId: string; updatedText: string }) => void) | null = null;
+    let handleDeleteMessage: ((data: { messageId: string }) => void) | null = null;
+    let handleTyping: ((data: { userId: string }) => void) | null = null;
+    let handleMemberAdded: ((member: any) => void) | null = null;
+    let handleMemberRemoved: ((member: any) => void) | null = null;
+
     if (conversationId) {
-      const convChannelName = `presence-conversation-${conversationId}`;
-      const convChannel = pusher.subscribe(convChannelName) as PresenceChannel;
+      convChannelName = `presence-conversation-${conversationId}`;
+      convChannel = retainChannel(pusher, convChannelName) as PresenceChannel;
       conversationChannelRef.current = convChannel;
 
-      convChannel.bind("newMessage", (data: { type: string; message: ChatMessage }) => {
-        onMessage?.({ type: "newMessage", message: data.message } as WSMessage);
-        onNewMessage?.(data.message);
-      });
+      handleNewMessage = (data: { type: string; message: ChatMessage }) => {
+        callbacksRef.current.onMessage?.({ type: "newMessage", message: data.message } as WSMessage);
+        callbacksRef.current.onNewMessage?.(data.message);
+      };
+      handleEditMessage = (data: { messageId: string; updatedText: string }) => {
+        callbacksRef.current.onEditMessage?.(data.messageId, data.updatedText);
+      };
+      handleDeleteMessage = (data: { messageId: string }) => {
+        callbacksRef.current.onDeleteMessage?.(data.messageId);
+      };
+      handleTyping = (data: { userId: string }) => {
+        callbacksRef.current.onTyping?.(data.userId);
+      };
+      handleMemberAdded = (member: any) => {
+        callbacksRef.current.onOnlineStatusChange?.(member.id, true);
+      };
+      handleMemberRemoved = (member: any) => {
+        callbacksRef.current.onOnlineStatusChange?.(member.id, false);
+      };
 
-      convChannel.bind("editMessage", (data: { messageId: string; updatedText: string }) => {
-        onEditMessage?.(data.messageId, data.updatedText);
-      });
-
-      convChannel.bind("deleteMessage", (data: { messageId: string }) => {
-        onDeleteMessage?.(data.messageId);
-      });
-
-      // Typing indicators via client events
-      convChannel.bind("client-typing", (data: { userId: string }) => {
-        onTyping?.(data.userId);
-      });
-
-      // Presence events
-      convChannel.bind("pusher:member_added", (member: any) => {
-        onOnlineStatusChange?.(member.id, true);
-      });
-
-      convChannel.bind("pusher:member_removed", (member: any) => {
-        onOnlineStatusChange?.(member.id, false);
-      });
+      convChannel.bind("newMessage", handleNewMessage);
+      convChannel.bind("editMessage", handleEditMessage);
+      convChannel.bind("deleteMessage", handleDeleteMessage);
+      convChannel.bind("client-typing", handleTyping);
+      convChannel.bind("pusher:member_added", handleMemberAdded);
+      convChannel.bind("pusher:member_removed", handleMemberRemoved);
     }
 
     return () => {
       pusher.connection.unbind("connected", handleConnected);
       pusher.connection.unbind("disconnected", handleDisconnected);
       pusher.connection.unbind("error", handleError);
-      
-      if (userChannelRef.current) {
-        pusher.unsubscribe(privateChannelName);
-      }
-      if (conversationChannelRef.current && conversationId) {
-        pusher.unsubscribe(`presence-conversation-${conversationId}`);
+
+      userChannel.unbind("notification", handleNotification);
+      userChannel.unbind("videoCallSignal", handleVideoSignal);
+      releaseChannel(pusher, privateChannelName);
+      userChannelRef.current = null;
+
+      if (convChannel && convChannelName) {
+        if (handleNewMessage) convChannel.unbind("newMessage", handleNewMessage);
+        if (handleEditMessage) convChannel.unbind("editMessage", handleEditMessage);
+        if (handleDeleteMessage) convChannel.unbind("deleteMessage", handleDeleteMessage);
+        if (handleTyping) convChannel.unbind("client-typing", handleTyping);
+        if (handleMemberAdded) convChannel.unbind("pusher:member_added", handleMemberAdded);
+        if (handleMemberRemoved) convChannel.unbind("pusher:member_removed", handleMemberRemoved);
+        releaseChannel(pusher, convChannelName);
+        conversationChannelRef.current = null;
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, enabled, session?.user?.id, conversationId]);
 
   const sendTyping = useCallback(() => {
     const now = Date.now();
     if (now - lastTypingSentRef.current < 2000) return;
-    
+
     if (conversationChannelRef.current) {
       try {
         conversationChannelRef.current.trigger("client-typing", {
           userId: session?.user?.id,
         });
         lastTypingSentRef.current = now;
-      } catch (err) {
+      } catch {
         // Client events may throw if not authorized yet
       }
     }
@@ -211,8 +273,8 @@ export function useWebSocket(
         body: JSON.stringify({
           targetUserId,
           action,
-          ...data
-        })
+          ...data,
+        }),
       });
     } catch (e) {
       console.error("Failed to send video signal", e);
@@ -240,8 +302,8 @@ export function useWebSocket(
   }, [sendVideoSignal]);
 
   // Deprecated/Unused legacy methods
-  const send = useCallback((_data: object) => {}, []);
-  const joinConversation = useCallback((_convId: string) => {}, []);
+  const send = useCallback(() => {}, []);
+  const joinConversation = useCallback(() => {}, []);
   const sendNotification = useCallback(() => {}, []);
   const sendHeartbeat = useCallback(() => {}, []);
   const reconnect = useCallback(() => {}, []);

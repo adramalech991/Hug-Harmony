@@ -2,8 +2,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
-import { getProfileById, recordProfileVisit } from "@/lib/services/profiles";
+import { authOptions } from "@/modules/auth/lib/auth";
+import { getProfileById, recordProfileVisit } from "@/modules/profile/services/profiles";
 
 /**
  * GET /api/profiles/[id]

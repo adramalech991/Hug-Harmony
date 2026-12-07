@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { createAdminQuiz, updateAdminQuiz } from "@/actions/admin/quizzes";
+import { createAdminQuiz, updateAdminQuiz } from "@/modules/admin/actions/quizzes";
 import Link from "next/link";
 
 interface Option {

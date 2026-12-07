@@ -1,24 +1,22 @@
 // src\app\api\users\route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
+import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
-
-const prisma = new PrismaClient();
+import { authOptions } from "@/modules/auth/lib/auth";
 
 export async function GET(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session) {
+    if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const isPrivileged = Boolean(session.user.isAdmin || session.user.isModerator);
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
 
     if (id) {
       if (!/^[0-9a-fA-F]{24}$/.test(id)) {
-        console.log("Invalid user ID:", id);
         return NextResponse.json({ error: "Invalid user ID" }, { status: 400 });
       }
       const user = await prisma.user.findUnique({
@@ -44,12 +42,12 @@ export async function GET(req: NextRequest) {
         },
       });
       if (!user) {
-        console.log("User not found for ID:", id);
         return NextResponse.json({ error: "User not found" }, { status: 404 });
       }
+      const canSeePii = isPrivileged || id === session.user.id;
       return NextResponse.json({
         id: user.id,
-        email: user.email,
+        ...(canSeePii ? { email: user.email, phoneNumber: user.phoneNumber || "" } : {}),
         firstName: user.firstName || "",
         lastName: user.lastName || "",
         name:
@@ -57,7 +55,6 @@ export async function GET(req: NextRequest) {
           (user.firstName && user.lastName
             ? `${user.firstName} ${user.lastName}`
             : "Unknown User"),
-        phoneNumber: user.phoneNumber || "",
         profileImage: user.profileImage || "",
         location: user.location || "",
         biography: user.biography || "",
@@ -73,14 +70,15 @@ export async function GET(req: NextRequest) {
     const users = await prisma.user.findMany({
       where: {
         id: { not: session.user.id },
+        ...(isPrivileged ? {} : { status: "active" }),
       },
       select: {
         id: true,
-        email: true,
+        email: isPrivileged,
         firstName: true,
         lastName: true,
         name: true,
-        phoneNumber: true,
+        phoneNumber: isPrivileged,
         profileImage: true,
         location: true,
         biography: true,
@@ -93,6 +91,7 @@ export async function GET(req: NextRequest) {
           },
         },
       },
+      take: isPrivileged ? 500 : 200,
     });
 
     if (!users || users.length === 0) {
@@ -102,7 +101,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       users.map((user) => ({
         id: user.id,
-        email: user.email,
+        ...(isPrivileged ? { email: user.email, phoneNumber: user.phoneNumber || "" } : {}),
         firstName: user.firstName || "",
         lastName: user.lastName || "",
         name:
@@ -110,7 +109,6 @@ export async function GET(req: NextRequest) {
           (user.firstName && user.lastName
             ? `${user.firstName} ${user.lastName}`
             : "Unknown User"),
-        phoneNumber: user.phoneNumber || "",
         profileImage: user.profileImage || "",
         location: user.location || "",
         biography: user.biography || "",
@@ -125,15 +123,13 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     console.error("GET Error:", error);
     return NextResponse.json({ error: "Server error" }, { status: 500 });
-  } finally {
-    await prisma.$disconnect();
   }
 }
 
 export async function PUT(req: Request) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session) {
+    if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -145,7 +141,6 @@ export async function PUT(req: Request) {
       profileImage,
       location,
       biography,
-      status,
     } = await req.json();
 
     if (
@@ -154,20 +149,19 @@ export async function PUT(req: Request) {
       !phoneNumber ||
       typeof firstName !== "string" ||
       typeof lastName !== "string" ||
-      typeof phoneNumber !== "string" ||
-      (status && !["active", "suspended"].includes(status))
+      typeof phoneNumber !== "string"
     ) {
       return NextResponse.json(
         {
           error:
-            "Required fields (firstName, lastName, phoneNumber) are missing or invalid, or status is invalid",
+            "Required fields (firstName, lastName, phoneNumber) are missing or invalid",
         },
         { status: 400 }
       );
     }
 
     const user = await prisma.user.update({
-      where: { email: session.user.email! },
+      where: { id: session.user.id },
       data: {
         firstName,
         lastName,
@@ -176,7 +170,6 @@ export async function PUT(req: Request) {
         profileImage,
         location,
         biography,
-        status,
       },
       select: {
         id: true,
@@ -192,10 +185,6 @@ export async function PUT(req: Request) {
         createdAt: true,
       },
     });
-
-    if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
-    }
 
     return NextResponse.json({
       id: user.id,
@@ -217,7 +206,5 @@ export async function PUT(req: Request) {
   } catch (error) {
     console.error("PUT Error:", error);
     return NextResponse.json({ error: "Server error" }, { status: 500 });
-  } finally {
-    await prisma.$disconnect();
   }
 }

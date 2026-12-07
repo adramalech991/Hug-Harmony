@@ -2,12 +2,12 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { resendVerificationSchema } from "@/lib/validations/auth";
+import { resendVerificationSchema } from "@/modules/auth/validations/auth";
 import { sendVerificationEmail } from "@/lib/services/email";
 import {
   createVerificationToken,
   canResendVerification,
-} from "@/lib/services/verification-token";
+} from "@/modules/auth/services/verification-token";
 import { checkRateLimit, getClientIp } from "@/lib/services/rate-limit";
 
 export async function POST(request: NextRequest) {

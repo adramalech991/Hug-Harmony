@@ -108,7 +108,7 @@ export default function StatsPage() {
 
       // Fetch approved professionals
       const professionalsRes = await fetch(
-        "/api/professionals/applications?status=APPROVED"
+        "/api/professionals/application?status=APPROVED"
       );
       if (!professionalsRes.ok)
         throw new Error("Failed to fetch professionals");

@@ -5,7 +5,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { getServerSession } from "next-auth";
 import prisma from "@/lib/prisma";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/modules/auth/lib/auth";
+import { escapeRegExp } from "@/lib/sanitize";
 
 export async function GET(request: NextRequest) {
     const session = await getServerSession(authOptions);
@@ -26,8 +27,10 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const query = searchParams.get("q");
     const filter = searchParams.get("filter"); // "today", "week", "month", "all"
-    const page = parseInt(searchParams.get("page") || "1", 10);
-    const limit = parseInt(searchParams.get("limit") || "50", 10);
+    const rawPage = parseInt(searchParams.get("page") || "1", 10);
+    const rawLimit = parseInt(searchParams.get("limit") || "50", 10);
+    const page = Number.isFinite(rawPage) ? Math.max(1, rawPage) : 1;
+    const limit = Number.isFinite(rawLimit) ? Math.min(100, Math.max(1, rawLimit)) : 50;
     const skip = (page - 1) * limit;
 
     if (!query || query.length < 2) {
@@ -111,9 +114,10 @@ export async function GET(request: NextRequest) {
         });
 
         // Format results with highlighted text
+        const escapedQuery = escapeRegExp(query);
         const formattedMessages = messages.map((msg) => {
             // Create highlighted text with the search term
-            const regex = new RegExp(`(${query})`, "gi");
+            const regex = new RegExp(`(${escapedQuery})`, "gi");
             const highlightedText = msg.text.replace(regex, "**$1**");
 
             // Determine sender info

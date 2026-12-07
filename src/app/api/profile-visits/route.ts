@@ -3,8 +3,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
-import { createProfileVisitNotification } from "@/lib/notifications";
+import { authOptions } from "@/modules/auth/lib/auth";
+import { createProfileVisitNotification } from "@/modules/notifications/lib/notifications";
 
 export async function POST(req: NextRequest) {
   try {
@@ -92,8 +92,6 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error("POST Error:", error);
     return NextResponse.json({ error: "Server error" }, { status: 500 });
-  } finally {
-    await prisma.$disconnect();
   }
 }
 
@@ -182,7 +180,5 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     console.error("GET Error:", error);
     return NextResponse.json({ error: "Server error" }, { status: 500 });
-  } finally {
-    await prisma.$disconnect();
   }
 }

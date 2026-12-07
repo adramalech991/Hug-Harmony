@@ -1,5 +1,5 @@
-import { getAdminFAQs } from "@/actions/admin/help-center";
-import FAQManager from "@/components/admin/FAQManager";
+import { getAdminFAQs } from "@/modules/admin/actions/help-center";
+import FAQManager from "@/modules/admin/components/FAQManager";
 import Link from "next/link";
 import { LayoutDashboard, HelpCircle, ArrowLeft } from "lucide-react";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";

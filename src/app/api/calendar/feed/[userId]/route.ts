@@ -3,7 +3,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import prisma from "@/lib/prisma";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/modules/auth/lib/auth";
 import { createEvent, EventAttributes } from "ics";
 
 export async function GET(
@@ -23,8 +23,21 @@ export async function GET(
   }
 
   try {
+    const proApp = await prisma.professionalApplication.findUnique({
+      where: { userId },
+      select: { status: true, professionalId: true },
+    });
+
+    const whereClause =
+      proApp?.status === "APPROVED" && proApp.professionalId
+        ? {
+            OR: [{ userId }, { professionalId: proApp.professionalId }],
+            startTime: { gte: new Date() },
+          }
+        : { userId, startTime: { gte: new Date() } };
+
     const appointments = await prisma.appointment.findMany({
-      where: { userId, startTime: { gte: new Date() } },
+      where: whereClause,
       include: {
         user: { select: { name: true, email: true } },
         professional: {
@@ -87,7 +100,7 @@ export async function GET(
       headers: {
         "Content-Type": "text/calendar; charset=utf-8",
         "Content-Disposition": `inline; filename="appointments.ics"`,
-        "Cache-Control": "public, max-age=3600", // optional caching
+        "Cache-Control": "private, no-store",
       },
     });
   } catch (error) {

@@ -24,7 +24,7 @@ import {
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
-import { getAdminQuizzes, updateAdminQuizStatus, deleteAdminQuiz } from "@/actions/admin/quizzes";
+import { getAdminQuizzes, updateAdminQuizStatus, deleteAdminQuiz } from "@/modules/admin/actions/quizzes";
 import { format } from "date-fns";
 import {
     DropdownMenu,

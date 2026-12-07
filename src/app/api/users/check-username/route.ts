@@ -5,8 +5,8 @@ import {
   isUsernameAvailable,
   generateUsernameCandidates,
   filterAvailableUsernames,
-} from "@/lib/services/username";
-import { usernameSchema } from "@/lib/validations/auth";
+} from "@/modules/auth/services/username";
+import { usernameSchema } from "@/modules/auth/validations/auth";
 
 export async function GET(request: NextRequest) {
   try {

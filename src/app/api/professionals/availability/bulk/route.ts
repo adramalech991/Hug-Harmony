@@ -2,9 +2,9 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { getBulkAvailability } from "@/lib/services/professionals";
-import { bulkAvailabilityQuerySchema } from "@/lib/validations/professionals";
+import { authOptions } from "@/modules/auth/lib/auth";
+import { getBulkAvailability } from "@/modules/professionals/services/professionals";
+import { bulkAvailabilityQuerySchema } from "@/modules/professionals/validations/professionals";
 
 export async function GET(request: NextRequest) {
   try {

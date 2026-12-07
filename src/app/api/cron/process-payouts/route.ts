@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   runScheduledPaymentProcessing,
   checkPaymentSystemHealth,
-} from "@/lib/services/payments";
+} from "@/modules/payments/services";
 
 /**
  * Scheduled task for payment processing
@@ -21,7 +21,7 @@ import {
 export async function GET(request: NextRequest) {
   const authHeader = request.headers.get("authorization");
   if (
-    process.env.CRON_SECRET &&
+    !process.env.CRON_SECRET ||
     authHeader !== `Bearer ${process.env.CRON_SECRET}`
   ) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const authHeader = request.headers.get("authorization");
   if (
-    process.env.CRON_SECRET &&
+    !process.env.CRON_SECRET ||
     authHeader !== `Bearer ${process.env.CRON_SECRET}`
   ) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

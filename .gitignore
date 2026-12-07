@@ -39,3 +39,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# generated PWA build artifacts
+public/sw.js
+public/workbox-*.js
+public/swe-worker-*.js
+
+# local tooling cache
+.impeccable/

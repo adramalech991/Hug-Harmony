@@ -20,9 +20,9 @@ import {
   TrendingUp,
 } from "lucide-react";
 import Link from "next/link";
-import { useCart } from "@/hooks/useCart";
+import { useCart } from "@/modules/merchandise/hooks/useCart";
 import { toast } from "sonner";
-import ProductCard from "@/components/merchandise/ProductCard";
+import ProductCard from "@/modules/merchandise/components/ProductCard";
 import {
   DropdownMenu,
   DropdownMenuContent,
