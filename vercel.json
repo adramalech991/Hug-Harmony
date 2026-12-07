@@ -1,12 +1,3 @@
 {
-  "crons": [
-    {
-      "path": "/api/cron/update-appointments",
-      "schedule": "*/15 * * * *"
-    },
-    {
-      "path": "/api/cron/process-payouts",
-      "schedule": "0 2 * * *"
-    }
-  ]
+  "crons": []
 }
